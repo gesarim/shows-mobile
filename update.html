@@ -1,57 +1,69 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141518">
 <title>Обновление Shows</title>
 <link rel="icon" href="shows-black-192.png">
 <style>
-body{background:#141518;color:#fafafa;font:16px/1.5 system-ui;text-align:center;margin:20vh auto 0;padding:24px;max-width:380px}
-img{border-radius:20px}p{color:#bec0ce}a{display:inline-block;background:#2080f6;color:white;text-decoration:none;padding:12px 20px;border-radius:32px}
+body{background:#141518;color:#fafafa;font:16px/1.5 system-ui;text-align:center;margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center}
+main{padding:24px}
+img{display:block;margin:auto;border-radius:20px}
+h1{font-size:32px;line-height:1.2;margin:24px 0 10px}
+p{margin:0;color:#bec0ce}
 </style>
-<img src="shows-black-180.png" width="72" height="72" alt="">
-<h1>Shows</h1>
-<p role="status">Загружаем обновление…</p>
-<a hidden style="display:none" href="update.html">Повторить</a>
+<main>
+ <img src="shows-black-180.png" width="72" height="72" alt="">
+ <h1>Shows</h1>
+ <p role="status">Загружаем обновление…</p>
+</main>
 <script>
 const params=new URLSearchParams(location.search)
-const target=Number(params.get('v'))||0
+let target=Number(params.get('v'))||0
+let leaving=false,checking=false
+const sw=navigator.serviceWorker
+const deadline=Date.now()+25000
+
+function home(build){
+ if(leaving)return
+ leaving=true
+ clearInterval(timer)
+ // The app checks its running build before showing the success message.
+ const query=build?'?updated='+build+'&retry=1':''
+ location.replace('./index.html'+query+'#watching')
+}
+
+async function check(){
+ if(Date.now()>=deadline)return home(target)
+ if(leaving||checking||!target)return
+ checking=true
+ try{
+  // Read through the same service worker and cache as the next navigation.
+  // WebKit can miss controllerchange or keep an older controller reference.
+  const response=await fetch('./app.js?build='+target,{cache:'no-store',signal:AbortSignal.timeout(3000)})
+  const build=Number((await response.text()).match(/const appBuild=(\d+)/)?.[1])
+  if(response.ok&&build>=target)home(build)
+ }catch{
+  // Activation can briefly interrupt a request. The next check retries it.
+ }finally{checking=false}
+}
+
 async function refresh(){
- if(!('serviceWorker' in navigator))return retry()
- const sw=navigator.serviceWorker
- const source=await fetch('./sw.js?check='+Date.now(),{cache:'no-store'})
- const latest=Number((await source.text()).match(/const build=(\d+)/)?.[1])
- if(!latest||!source.ok)throw Error()
- const registration=await sw.register('./sw.js',{updateViaCache:'none'})
- let leaving=false
- function check(){
-   const worker=sw.controller
-   if(leaving||!worker||worker!==registration.active)return
-   if(worker.state!=='activated'){
-     if(worker.state==='activating')worker.addEventListener('statechange',check,{once:true})
-     return
-   }
-   const pair=new MessageChannel()
-   pair.port1.onmessage=event=>{
-     pair.port1.close()
-     const build=event.data?.build
-     if(leaving||worker!==sw.controller||!(build>=Math.max(target,latest)))return
-     leaving=true
-     clearTimeout(timeout)
-     location.replace('./index.html?updated='+build+(params.has('retry')?'&retry=1':'')+'#watching')
-   }
-   worker.postMessage('shows-version',[pair.port2])
+ if(!target){
+  const source=await fetch('./sw.js?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  target=Number((await source.text()).match(/const build=(\d+)/)?.[1])
+  if(!source.ok||!target)return home(0)
  }
+ if(!sw)return home(target)
  sw.addEventListener('controllerchange',check)
- check()
- await registration.update().catch(()=>{})
+ const registration=await sw.getRegistration()||await sw.register('./sw.js',{updateViaCache:'none'})
+ await registration.update()
  check()
 }
-function retry(){
- document.querySelector('p').textContent='Не удалось подтвердить обновление. Проверь подключение и повтори попытку. Библиотека сохранена.'
- const a=document.querySelector('a')
- a.hidden=false;a.style.display=''
-}
-const timeout=setTimeout(retry,30000)
-refresh().catch(retry)
+const timer=setInterval(check,600)
+window.addEventListener('pageshow',check)
+document.addEventListener('visibilitychange',check)
+refresh().catch(check)
+check()
 </script>
 </html>
