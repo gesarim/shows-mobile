@@ -372,7 +372,7 @@ async function act(a,id){
  s.watchedEpisodes=s.watchedEpisodes.includes(+n)?s.watchedEpisodes.filter(k=>k!==+n):[...s.watchedEpisodes,+n]
  await save();return detail(entry,y)}
  case 'season':case 'configure':case 'actions':case 'finish':case 'cancelSeries':
- case 'expand':case 'whole':case 'dropSeason':case 'episode':return trackingAction(a,id)
+ case 'expand':case 'dropSeason':case 'episode':return trackingAction(a,id)
  default:return
  }
  render(true);center();scrollTo(0,0)
@@ -387,7 +387,7 @@ function watchUpdates(){
  function check(){
   const pair=new MessageChannel()
   pair.port1.onmessage=({data})=>{
-   if(data.build<=12||$('#updateReady'))return
+   if(data.build<=13||$('#updateReady'))return
    const button=document.createElement('button')
    button.id='updateReady'
    button.className='blue'

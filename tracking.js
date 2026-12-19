@@ -59,10 +59,7 @@ document.addEventListener('change',e=>{
   refreshTracking(find(id))
 })
 function trackingActions(x) {
-  const s=currentSeason(x)
-  show('Управление просмотром','<div class="stack"><b>'+esc(x.title)+'</b>'+
-    (s?btn('configure','Настроить сезон и количество серий',x.id)+
-    (s.episodeCount?btn('whole',s.watchedEpisodes.length===s.episodeCount?'Снять отметки за сезон':'Отметить весь сезон',x.id):''):'')+
+  show('Управление просмотром','<div class="stack">'+
     btn('season','Добавить сезон',x.id)+btn('edit','Редактировать сериал',x.id)+
     btn('finish','Завершить просмотр',x.id,'blue')+btn('cancelSeries','Отменить просмотр',x.id,'danger')+'</div>')
 }
@@ -138,12 +135,6 @@ async function trackingAction(a,id) {
       const k=key+':'+s.seasonNumber
       if(expandedSeasons.has(k))expandedSeasons.delete(k);else expandedSeasons.add(k)
       return refreshTracking(x)
-    }
-    case 'whole':{
-      const clear=s.watchedEpisodes.length===s.episodeCount
-      if(!confirm((clear?'Снять все отметки':'Отметить все серии')+' — '+seasonName(s)+'?'))return
-      s.watchedEpisodes=clear?[]:Array.from({length:s.episodeCount},(_,i)=>i+1)
-      await save();closeSheet();return
     }
     case 'dropSeason':
       if(!confirm('Удалить «'+seasonName(s)+'» вместе с отметками серий?'))return
