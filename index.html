@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141518"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.themoviedb.org https://image.tmdb.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Shows</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="touch.png"><link rel="icon" href="small.png"><link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script></head>
+<body><header><div class="row">
+<button data-a="later" aria-label="Буду смотреть"></button>
+<label class="search"><span id="lens"></span><input id="query" type="search" placeholder="Название или жанр" aria-label="Поиск"></label>
+<button class="blue" data-a="add" aria-label="Добавить"></button></div></header>
+<main><div class="row title"><h1></h1><button data-a="prefs" aria-label="Настройки"></button></div>
+<div class="row filters"><div id="status"></div><button id="order" data-a="sort"></button><button data-a="layout" aria-label="Сменить вид"></button></div>
+<section id="library"></section></main>
+<footer><nav aria-label="Категории"><i></i></nav></footer>
+<dialog><div id="sheet"></div></dialog>
+<input hidden id="upload" type="file" accept=".json,application/json"><div role="status" id="toast" hidden></div></body></html>

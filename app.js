@@ -1,0 +1,289 @@
+'use strict'
+const $=s=>document.querySelector(s), cats=['Все','Фильмы','Сериалы','Мультсериалы','Мультфильмы','Аниме','Документалки']
+const series=c=>[2,3,5].includes(cats.indexOf(c)), uid=()=>crypto.randomUUID(), now=()=>Date.now()/1000-978307200
+const esc=x=>String(x??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';')
+const paths={
+later:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+add:'M12 4v16M4 12h16',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+prefs:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h3m4 0h9M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+sort:'M7 20V4L3 8M17 4v16l4-4',list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
+grid:'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z',
+close:'M6 6l12 12M6 18L18 6',film:'M3 5h18v14H3ZM7 5v14M17 5v14M3 10h4m10 0h4M3 14h4m10 0h4'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
+const btn=(a,t,id='',cls='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-id="'+esc(id)+'">'+t+'</button>'
+const nav=$('nav'), dlg=$('dialog'), sheet=$('#sheet'), query=$('#query')
+let db, data={entries:[],watchlist:[]},covers=new Map(),category=0, watching=false, sort=0, list=false, toastTimer,closeTimer,editing,fromLater,results=[],pendingCover,apiKey='',busy=false
+const find=id=>data.entries.find(x=>x.id===id),later=id=>data.watchlist.find(x=>x.id===id)
+const formats=['По дате','По оценке','По названию','По году']
+function storage(mode,run){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('library',mode),store=tx.objectStore('library')
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+  try{run(store)}catch(err){tx.abort();reject(err)}
+ })
+}
+async function load(){
+ db=await new Promise((ok,no)=>{
+  const r=indexedDB.open('ShowsMobile',1)
+  r.onupgradeneeded=()=>r.result.createObjectStore('library')
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+ })
+ const pictures=new Map()
+ await storage('readonly',s=>{
+  s.get('data').onsuccess=e=>data=e.target.result||{entries:[],watchlist:[]}
+  s.openCursor().onsuccess=e=>{let c=e.target.result;if(c){if(c.key.startsWith('art:'))pictures.set(c.key.slice(4),c.value);c.continue()}}
+ })
+ covers=pictures
+}
+async function save(id,art){
+ await storage('readwrite',s=>{
+  s.put(data,'data')
+  if(id&&art!==undefined){if(art)s.put(art,'art:'+id);else s.delete('art:'+id)}
+ })
+ if(id&&art!==undefined){if(art)covers.set(id,art);else covers.delete(id)}
+ render()
+}
+function toast(t){
+ const el=$('#toast');clearTimeout(toastTimer);el.textContent=t;el.hidden=false
+ toastTimer=setTimeout(()=>el.hidden=true,2800)
+}
+function show(title,body){
+ clearTimeout(closeTimer);dlg.classList.remove('closing')
+ sheet.innerHTML='<div class="row head"><h2>'+esc(title)+'</h2><button aria-label="Закрыть" data-a="close">'+icon('close')+'</button></div>'+body
+ if(!dlg.open)dlg.showModal()
+ dlg.scrollTop=0
+}
+function closeSheet(){
+ dlg.classList.add('closing')
+ closeTimer=setTimeout(()=>{dlg.close();sheet.innerHTML='';dlg.classList.remove('closing')},150)
+}
+dlg.oncancel=e=>{e.preventDefault();closeSheet()}
+dlg.onclick=e=>{if(e.target===dlg&&e.clientY<dlg.getBoundingClientRect().top)closeSheet()}
+function theme(mode){
+ localStorage.setItem('shows.theme',mode)
+ const light=mode==='light'||(mode==='auto'&&matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.classList.toggle('light',light)
+ $('meta[name="theme-color"]').content=light?'#f7f8fb':'#141518'
+}
+const mode=()=>localStorage.getItem('shows.theme')||'dark'
+theme(mode());matchMedia('(prefers-color-scheme:light)').onchange=()=>theme(mode())
+function locate(){
+ const b=nav.querySelector('.active');if(!b)return
+ const i=nav.querySelector('i');i.style.width=b.offsetWidth+'px';i.style.transform='translateX('+b.offsetLeft+'px)'
+}
+function poster(x,badge=true){
+ const pic=covers.get(x.id)
+ return '<span class="poster">'+(pic?'<img loading="lazy" alt="" src="'+pic+'">':icon('film'))+
+ (badge&&x.rating?'<span class="badge '+(x.rating===10?'top':'')+'">★ '+esc(x.rating)+'/10</span>':'')+'</span>'
+}
+const year=x=>String(x.releaseDate||'').match(/\d{4}/)?.[0]||''
+const genres=x=>x.genres?.join(', ')||x.genre||''
+const norm=t=>String(t).toLowerCase().replaceAll('ё','е')
+function render(animate=false){
+ const all=data.entries.filter(x=>!category||x.category===cats[category])
+ $('h1').innerHTML=cats[category]+' <span>('+all.length+')</span>'
+ const tabs=!category||series(cats[category])
+ $('#status').innerHTML=tabs?['Смотрю','Посмотрел'].map((t,i)=>btn('tab',t,i,watching===(i===0)?'active':'')).join(''):''
+ $('#order').innerHTML=icon('sort')+formats[sort]
+ $('[data-a=layout]').innerHTML=icon(list?'grid':'list')
+ nav.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',i===category);b.setAttribute('aria-pressed',i===category)})
+ locate()
+ const q=norm(query.value.trim()).split(/\s+/)
+ const items=all.filter(x=>(!tabs||watching===(x.watchStatus==='watching'))&&q.every(word=>norm([x.title,x.originalTitle,genres(x),year(x)].join(' ')).includes(word)))
+ items.sort([(a,b)=>b.createdAt-a.createdAt,(a,b)=>(b.rating||0)-(a.rating||0),(a,b)=>a.title.localeCompare(b.title,'ru'),(a,b)=>year(b).localeCompare(year(a))][sort])
+ const lib=$('#library')
+ lib.className=list?'list':'grid'
+ lib.innerHTML=items.map(x=>{
+ const progress=x.seasonProgress||[]
+ const sub=tabs&&watching&&progress.length?'Просмотрено серий: '+progress.reduce((n,s)=>n+s.watchedEpisodes.length,0)+' из '+progress.reduce((n,s)=>n+s.episodeCount,0):[year(x),genres(x)||x.category].filter(Boolean).join(' · ')
+ return btn('detail',poster(x)+'<span class="caption"><b>'+esc(x.title)+'</b><small>'+esc(sub)+'</small></span>',x.id,'card')
+ }).join('')
+ if(!items.length){
+ lib.className='empty'
+ const first=!data.entries.length&&!category&&!query.value
+ lib.innerHTML=first?'<img src="touch.png" alt=""><h2>Твоя библиотека</h2><p>Перенеси коллекцию с Mac или добавь первый фильм.</p>'+btn('import','Перенести с Mac','','blue')+btn('add','Добавить вручную'):
+ '<h2>'+(query.value?'Ничего не найдено':'Здесь пока пусто')+'</h2><br>'+(query.value?btn('clear','Сбросить поиск'):btn('add','Добавить запись','','blue'))
+ }
+ if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)lib.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
+}
+function detail(x,scroll=0){
+ show('Карточка','<div class="row info">'+poster(x,false)+'<div><small>'+esc([x.category,year(x)].filter(Boolean).join(' · '))+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(genres(x))+'</p><h3>'+[x.rating?'★ '+esc(x.rating)+'/10':'',x.tmdbRating?'TMDB '+Number(x.tmdbRating).toFixed(1):''].filter(Boolean).join(' · ')+'</h3></div></div><br><div class="stack">'+
+ (x.originalTitle&&x.originalTitle!==x.title?'<p>'+esc(x.originalTitle)+'</p>':'')+esc(x.description).replaceAll('\n','<br>')+
+ '<small>'+esc([x.country,x.production].filter(Boolean).join(' · '))+'</small>'+
+ (x.recommendedSeasons?'<p>Рекомендованные сезоны · '+esc(x.recommendedSeasons)+'</p>':'')+
+ (series(x.category)?btn('toggle',x.watchStatus==='watching'?'Отметить просмотренным':'Продолжить смотреть',x.id,'blue')+
+ (x.seasonProgress||[]).map((s,i)=>'<div><h3>'+esc(s.seasonName||'Сезон '+s.seasonNumber)+' · '+s.watchedEpisodes.length+'/'+s.episodeCount+'</h3><div class="tags">'+Array.from({length:s.episodeCount},(_,n)=>btn('ep',n+1,x.id+':'+i+':'+(n+1),s.watchedEpisodes.includes(n+1)?'on':'')).join('')+'</div></div>').join('')+btn('season','Добавить сезон',x.id):'')+
+ btn('edit','Редактировать',x.id)+btn('delete','Удалить запись',x.id,'danger')+'</div>')
+ dlg.scrollTop=scroll
+}
+function laterView(){
+ show('Буду смотреть','<form id="future"><input required maxlength="200" name="title" placeholder="Название"><input name="release" placeholder="Дата выхода, если известна"><button class="blue">В список</button></form><h3>Список ('+data.watchlist.length+')</h3><div class="stack">'+
+ data.watchlist.map(x=>'<div class="result"><span><b>'+esc(x.title)+'</b><small>'+esc(x.releaseDate)+'</small></span>'+btn('move','В коллекцию',x.id)+btn('delLater','×',x.id,'danger')+'</div>').join('')+'</div>')
+}
+function prefs(){
+ show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Загрузить копию JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию. Синхронизации с Mac нет.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>'+(apiKey?btn('forget','Отключить'):'')+'<small>Ключ нужен только для поиска новых записей в TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small><h3>Установка на iPhone</h3><p>В Safari нажми «Поделиться» → «На экран Домой». Открой Shows с экрана Домой и только потом загрузи копию.</p></div>')
+}
+const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
+function editor(x={},origin='',art){
+ editing=x.id||'';fromLater=origin;pendingCover=art
+ const cat=x.category||cats[category]||cats[1]
+ show(editing?'Изменить запись':'Новая запись','<form id="edit">'+
+ field('Название','title',x.title,'required maxlength="250"')+
+ (!editing?(apiKey?btn('lookup','Найти в TMDB')+'<div class="stack" id="results"></div>':'<small>Для автозаполнения подключи TMDB в настройках.</small>'):'')+
+ '<label>Категория<select name="category">'+cats.slice(1).map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
+ '<label id="watchField">Статус<select name="status"><option value="watched">Посмотрел</option><option value="watching" '+((x.watchStatus|| (watching?'watching':'watched'))==='watching'?'selected':'')+'>Смотрю</option></select></label>'+
+ '<div class="row">'+field('Год или дата','release',x.releaseDate)+field('Оценка из 10','rating',x.rating||'','type="number" min="1" max="10" inputmode="numeric"')+'</div>'+
+ field('Жанры через запятую','genres',genres(x))+
+ '<label>Описание<textarea name="description">'+esc(x.description)+'</textarea></label><label>Обложка<input type="file" name="art" accept="image/*"></label><small>'+(art?'Обложка загружена':editing?'Оставь пустым, чтобы сохранить обложку':'')+'</small><button class="blue">Сохранить</button></form>')
+ const select=$('[name=category]');select.onchange=()=>$('#watchField').hidden=!series(select.value);select.onchange()
+ $('#edit').source=x
+}
+async function thumbnail(file){
+ const img=new Image(),url=URL.createObjectURL(file)
+ try{img.src=url;await img.decode();const canvas=document.createElement('canvas'),scale=Math.min(1,720/Math.max(img.width,img.height))
+ canvas.width=img.width*scale;canvas.height=img.height*scale;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+ return canvas.toDataURL('image/jpeg',.84)}finally{URL.revokeObjectURL(url)}
+}
+async function tmdb(path){
+ const r=await fetch('https://api.themoviedb.org/3/'+path,{headers:{Authorization:'Bearer '+apiKey},credentials:'omit',redirect:'error'})
+ if(!r.ok)throw Error('TMDB недоступен. Проверь ключ и подключение.')
+ return r.json()
+}
+async function lookup(){
+ const q=$('[name=title]').value.trim(),out=$('#results')
+ if(!q)return $('[name=title]').focus()
+ out.textContent='Ищем…'
+ try{
+ const r=await tmdb('search/multi?language=ru-RU&query='+encodeURIComponent(q))
+ if(!out.isConnected)return
+ results=r.results.filter(x=>['movie','tv'].includes(x.media_type)).slice(0,6)
+ out.innerHTML=results.map((x,i)=>btn('choose',esc((x.title||x.name)+' · '+(x.release_date||x.first_air_date||'').slice(0,4)),i)).join('')||'Ничего не найдено'
+ }catch(e){out.textContent=e.message}
+}
+async function choose(i){
+ const f=$('#edit'),hit=results[i],kind=hit.media_type
+ const x=await tmdb(kind+'/'+hit.id+'?language=ru-RU')
+ let cover
+ if(x.poster_path&&/^\/[\w.-]+$/.test(x.poster_path)){
+ try{const r=await fetch('https://image.tmdb.org/t/p/w342'+x.poster_path);if(r.ok)cover=await thumbnail(await r.blob())}catch{}
+ }
+ if(!f.isConnected)return
+ const cat=f.elements.category.value
+ editor({title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover)
+}
+function exportData(){
+ const json=JSON.stringify({version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist})
+ const link=document.createElement('a');link.download='Shows-'+new Date().toISOString().slice(0,10)+'.json'
+ link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+}
+function validate(d){
+ if(d?.version!==1||!Array.isArray(d.entries)||!Array.isArray(d.watchlist))throw Error()
+ const ids=new Set(),art=new Map()
+ for(const x of [...d.entries,...d.watchlist]){
+ if(typeof x.title!=='string'||typeof x.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(x.id)||ids.has(x.id))throw Error()
+ ids.add(x.id)
+ }
+ for(const x of d.entries){
+ if(!cats.slice(1).includes(x.category)||!Array.isArray(x.genres||[])||!Array.isArray(x.seasonProgress||[])||!Array.isArray(x.seasonCatalog||[]))throw Error()
+ for(const s of x.seasonProgress||[])if(!Number.isInteger(s.episodeCount)||s.episodeCount<0||s.episodeCount>5000||!Array.isArray(s.watchedEpisodes))throw Error()
+ if(x.coverURL){
+ if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.coverURL))throw Error()
+ art.set(x.id,x.coverURL);delete x.coverURL
+ }
+ }
+ return art
+}
+$('#upload').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ let d,art
+ try{d=JSON.parse(await file.text());art=validate(d)}catch{return alert('Выбери файл Shows-iPhone.json или JSON, сохранённый из мобильной версии Shows.')}
+ if(!confirm('Загрузить записей: '+d.entries.length+', в «Буду смотреть»: '+d.watchlist.length+'? Текущая библиотека на этом устройстве будет заменена.'))return
+ try{
+ await storage('readwrite',s=>{s.clear();s.put(d,'data');for(const [id,pic] of art)s.put(pic,'art:'+id)})
+ data=d;covers=art;category=0;watching=false;query.value='';nav.scrollLeft=0;closeSheet();render(true);toast('Библиотека загружена')
+ }catch{alert('Не удалось сохранить копию. Проверь свободное место на устройстве.')}
+}
+async function submit(f){
+ const v=Object.fromEntries(new FormData(f))
+ if(f.id==='api'){apiKey=v.key.trim();prefs();return}
+ if(f.id==='future'){
+ if(!v.title.trim())return
+ data.watchlist.unshift({id:uid(),title:v.title.trim(),releaseDate:v.release.trim(),createdAt:now()})
+ await save();laterView();return
+ }
+ if(f.id==='season'){
+ const x=find(f.dataset.id),n=Number(v.number)
+ x.seasonProgress??=[]
+ if(x.seasonProgress.some(s=>s.seasonNumber===n))return alert('Этот сезон уже есть')
+ x.seasonProgress.push({seasonNumber:n,seasonName:'Сезон '+n,episodeCount:Number(v.count),watchedEpisodes:[]})
+ await save();detail(x);return
+ }
+ if(f.id!=='edit'||!v.title.trim())return
+ const id=editing||uid(),art=v.art?.size?await thumbnail(v.art):pendingCover
+ const x={...f.source,id,title:v.title.trim(),category:v.category,createdAt:f.source.createdAt??now(),releaseDate:v.release.trim(),rating:Number(v.rating)||0,watchStatus:series(v.category)?v.status:'watched',description:v.description,genres:v.genres.split(',').map(g=>g.trim()).filter(Boolean),genre:''}
+ if(editing)data.entries[data.entries.findIndex(a=>a.id===id)]=x
+ else data.entries.unshift(x)
+ if(fromLater)data.watchlist=data.watchlist.filter(a=>a.id!==fromLater)
+ if(category&&cats[category]!==v.category)category=cats.indexOf(v.category)
+ watching=x.watchStatus==='watching';query.value=''
+ await save(id,art);closeSheet();scrollTo(0,0);center();toast('Сохранено')
+}
+function center(){
+ const b=nav.querySelector('.active')
+ nav.scrollTo({left:b.offsetLeft-(nav.clientWidth-b.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+async function act(a,id){
+ const x=find(id)
+ switch(a){
+ case 'close':return closeSheet()
+ case 'category':if(category===+id)return;category=+id;if(category&&!series(cats[category]))watching=false;break
+ case 'tab':watching=id==='0';break
+ case 'layout':list=!list;break
+ case 'clear':query.value='';break
+ case 'sort':return show('Сортировка','<div class="stack">'+formats.map((t,i)=>btn('order',t,i,i===sort?'on':'')).join('')+'</div>')
+ case 'order':sort=+id;closeSheet();break
+ case 'prefs':return prefs()
+ case 'theme':theme(id);return prefs()
+ case 'forget':apiKey='';return prefs()
+ case 'export':return exportData()
+ case 'import':return $('#upload').click()
+ case 'later':return laterView()
+ case 'move':return editor({title:later(id).title,releaseDate:later(id).releaseDate},id)
+ case 'delLater':if(confirm('Убрать из списка?')){data.watchlist=data.watchlist.filter(v=>v.id!==id);await save();laterView()}return
+ case 'add':return editor()
+ case 'edit':return editor(x)
+ case 'lookup':return lookup()
+ case 'choose':return choose(+id)
+ case 'detail':return detail(x)
+ case 'delete':if(confirm('Удалить «'+x.title+'»?')){data.entries=data.entries.filter(v=>v.id!==id);await save(id,null);closeSheet()}return
+ case 'toggle':watching=x.watchStatus!=='watching';x.watchStatus=watching?'watching':'watched';await save();closeSheet();break
+ case 'ep':{
+ const [key,i,n]=id.split(':'),entry=find(key),s=entry.seasonProgress[i],y=dlg.scrollTop
+ s.watchedEpisodes=s.watchedEpisodes.includes(+n)?s.watchedEpisodes.filter(k=>k!==+n):[...s.watchedEpisodes,+n]
+ await save();return detail(entry,y)}
+ case 'season':{
+ const n=Math.max(0,...(x.seasonProgress||[]).map(s=>s.seasonNumber))+1
+ show('Добавить сезон','<form id="season" data-id="'+esc(id)+'">'+field('Номер сезона','number',n,'required type="number" min="1" max="999"')+field('Количество серий','count',x.seasonCatalog?.find(s=>s.seasonNumber===n)?.episodeCount||'','required type="number" min="1" max="5000"')+'<button class="blue">Добавить</button></form>');return}
+ default:return
+ }
+ render(true);center();scrollTo(0,0)
+}
+async function run(fn){
+ if(busy)return
+ busy=true
+ try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
+}
+async function start(){
+ await load()
+ nav.insertAdjacentHTML('beforeend',cats.map((c,i)=>btn('category',i===6?'Док':c,i)).join(''))
+ for(const a of ['later','prefs','add'])$('[data-a='+a+']').innerHTML=icon(a)
+ $('#lens').innerHTML=icon('search')
+ query.oninput=()=>{render();scrollTo(0,0)}
+ document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)run(()=>act(b.dataset.a,b.dataset.id))})
+ document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
+ window.onresize=locate
+ render()
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-режим недоступен'))
+}
+start().catch(()=>alert('Не удалось открыть хранилище Shows. Открой приложение вне приватного режима.'))
