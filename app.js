@@ -78,10 +78,13 @@ function locate(){
  const b=nav.querySelector('.active');if(!b)return
  const i=nav.querySelector('i');i.style.width=b.offsetWidth+'px';i.style.transform='translateX('+b.offsetLeft+'px)'
 }
+function ratingBadge(n){
+ return '<span class="score'+(n===12?' top':'')+'">'+icon('star')+(n===12?'Шедевр':esc(n)+'/10')+'</span>'
+}
 function poster(x,badge=true){
  const pic=covers.get(x.id)
  return '<span class="poster">'+(pic?'<img loading="lazy" alt="" src="'+pic+'">':icon('film'))+
- (badge&&x.rating?'<span class="badge '+(x.rating===10?'top':'')+'">'+icon('star')+esc(x.rating)+'/10</span>':'')+'</span>'
+ (badge&&x.rating?'<span class="badge">'+ratingBadge(x.rating)+'</span>':'')+'</span>'
 }
 const year=x=>String(x.releaseDate||'').match(/\d{4}/)?.[0]||''
 const genres=x=>x.genres?.join(', ')||x.genre||''
@@ -108,13 +111,13 @@ function render(animate=false){
  if(!items.length){
  lib.className='empty'
  const first=!data.entries.length&&!category&&!query.value
- lib.innerHTML=first?'<img src="touch.png" alt=""><h2>Твоя библиотека</h2><p>Перенеси коллекцию с Mac или добавь первый фильм.</p>'+btn('import','Перенести с Mac','','blue')+btn('add','Добавить вручную'):
+ lib.innerHTML=first?'<img src="shows-black-180.png" alt=""><h2>Твоя библиотека</h2><p>Перенеси коллекцию с Mac по коду или выбери копию из «Файлов».</p>'+btn('unlock','Перенести по коду','','blue')+btn('import','Выбрать файл')+btn('add','Добавить вручную'):
  '<h2>'+(query.value?'Ничего не найдено':'Здесь пока пусто')+'</h2><br>'+(query.value?btn('clear','Сбросить поиск'):btn('add','Добавить запись','','blue'))
  }
  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)lib.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
 }
 function detail(x,scroll=0){
- show('Карточка','<div class="row info">'+poster(x,false)+'<div><small>'+esc([x.category,year(x)].filter(Boolean).join(' · '))+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(genres(x))+'</p><h3>'+[x.rating?icon('star')+esc(x.rating)+'/10':'',x.tmdbRating?'TMDB '+Number(x.tmdbRating).toFixed(1):''].filter(Boolean).join(' · ')+'</h3></div></div><br><div class="stack">'+
+ show('Карточка','<div class="row info">'+poster(x,false)+'<div><small>'+esc([x.category,year(x)].filter(Boolean).join(' · '))+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(genres(x))+'</p><h3>'+[x.rating?ratingBadge(x.rating):'',x.tmdbRating?'TMDB '+Number(x.tmdbRating).toFixed(1):''].filter(Boolean).join(' · ')+'</h3></div></div><br><div class="stack">'+
  (x.originalTitle&&x.originalTitle!==x.title?'<p>'+esc(x.originalTitle)+'</p>':'')+esc(x.description).replaceAll('\n','<br>')+
  '<small>'+esc([x.country,x.production].filter(Boolean).join(' · '))+'</small>'+
  (x.recommendedSeasons?'<p>Рекомендованные сезоны · '+esc(x.recommendedSeasons)+'</p>':'')+
@@ -144,22 +147,53 @@ function laterView(){
  f.oninput=()=>{f.querySelector('button').disabled=!f.elements.title.value.trim()}
 }
 function prefs(){
- show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Загрузить копию JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию. Синхронизации с Mac нет.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>'+(apiKey?btn('forget','Отключить'):'')+'<small>Ключ нужен только для поиска новых записей в TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small><h3>Установка на iPhone</h3><p>В Safari нажми «Поделиться» → «На экран Домой». Открой Shows с экрана Домой и только потом загрузи копию.</p></div>')
+ show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('unlock','Перенести по коду')+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию. Синхронизации с Mac нет.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>'+(apiKey?btn('forget','Отключить'):'')+'<small>Ключ нужен только для поиска новых записей в TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small><h3>Установка на iPhone</h3><p>В Safari нажми «Поделиться» → «На экран Домой». Открой Shows с экрана Домой и только потом загрузи копию.</p></div>')
 }
 const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
 function editor(x={},origin='',art){
  editing=x.id||'';fromLater=origin;pendingCover=art
  const cat=x.category||cats[category]||cats[1]
  show(editing?'Изменить запись':'Новая запись','<form id="edit">'+
+ '<label class="coverPicker"><input type="file" name="art" accept="image/*" hidden><span class="poster" id="artPreview"></span><span id="artLabel"></span></label>'+
  field('Название','title',x.title,'required maxlength="250"')+
  (!editing?(apiKey?btn('lookup','Найти в TMDB')+'<div class="stack" id="results"></div>':'<small>Для автозаполнения подключи TMDB в настройках.</small>'):'')+
  '<label>Категория<select name="category">'+cats.slice(1).map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
  '<label id="watchField">Статус<select name="status"><option value="watched">Посмотрел</option><option value="watching" '+((x.watchStatus|| (watching?'watching':'watched'))==='watching'?'selected':'')+'>Смотрю</option></select></label>'+
- '<div class="row">'+field('Год или дата','release',x.releaseDate)+field('Оценка из 10','rating',x.rating||'','type="number" min="1" max="10" inputmode="numeric"')+'</div>'+
+ field('Год или дата','release',x.releaseDate)+
+ '<label id="scoreField"><span class="row">Оценка<output id="score"></output></span><input aria-label="Оценка" type="range" min="1" max="12" step="1" name="rating" value="'+(Number(x.rating)||7)+'"></label>'+
  field('Жанры через запятую','genres',genres(x))+
- '<label>Описание<textarea name="description">'+esc(x.description)+'</textarea></label><label>Обложка<input type="file" name="art" accept="image/*"></label><small>'+(art?'Обложка загружена':editing?'Оставь пустым, чтобы сохранить обложку':'')+'</small><button class="blue">Сохранить</button></form>')
- const select=$('[name=category]');select.onchange=()=>$('#watchField').hidden=!series(select.value);select.onchange()
- $('#edit').source=x
+ '<label>Описание<textarea name="description">'+esc(x.description)+'</textarea></label><button class="blue">Сохранить</button></form>')
+ const form=$('#edit'),fields=form.elements
+ form.source=x
+ const refresh=()=>{
+  const hasProgress=series(fields.category.value)
+  $('#watchField').hidden=!hasProgress
+  $('#scoreField').hidden=hasProgress&&fields.status.value==='watching'
+ }
+ fields.category.onchange=fields.status.onchange=refresh
+ refresh()
+ const updateRating=()=>{
+  const value=Number(fields.rating.value)
+  $('#score').innerHTML=value===12?ratingBadge(value):value+' / 12'
+  fields.rating.setAttribute('aria-valuetext',value===12?'Шедевр':value+' из 12')
+ }
+ fields.rating.oninput=updateRating
+ updateRating()
+ const preview=src=>{
+  const box=$('#artPreview')
+  box.innerHTML=icon('film')
+  if(src){const img=new Image();img.alt='Обложка';img.src=src;box.replaceChildren(img)}
+  $('#artLabel').textContent=src?'Изменить обложку':'Выбрать обложку'
+ }
+ preview(art||covers.get(x.id))
+ fields.art.onchange=async()=>{
+  const file=fields.art.files[0]
+  if(!file)return
+  try{
+   const next=await thumbnail(file)
+   if(form.isConnected&&fields.art.files[0]===file){pendingCover=next;preview(next)}
+  }catch{fields.art.value='';alert('Не удалось открыть изображение. Выбери другое.')}
+ }
 }
 async function thumbnail(file){
  const img=new Image(),url=URL.createObjectURL(file)
@@ -192,7 +226,7 @@ async function choose(i){
  }
  if(!f.isConnected)return
  const cat=f.elements.category.value
- editor({title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover)
+ editor({rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover)
 }
 function exportData(){
  const json=JSON.stringify({version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist})
@@ -221,14 +255,53 @@ $('#upload').onchange=async e=>{
  e.target.value=''
  let d,art
  try{d=JSON.parse(await file.text());art=validate(d)}catch{return alert('Выбери файл Shows-iPhone.json или JSON, сохранённый из мобильной версии Shows.')}
- if(!confirm('Загрузить записей: '+d.entries.length+', в «Буду смотреть»: '+d.watchlist.length+'? Текущая библиотека на этом устройстве будет заменена.'))return
+ await mergeLibrary(d,art)
+}
+function unlock(){
+ show('Перенос с Mac','<form id="unlock"><p>Вставь код из файла Shows-code.txt. Библиотека расшифруется на этом устройстве.</p><input name="code" aria-label="Код переноса" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Код переноса" required type="password"><button class="blue">Загрузить библиотеку</button><small role="status"></small></form>')
+}
+async function transfer(f,raw){
+ const status=f.querySelector('small'),button=f.querySelector('button')
+ const code=raw.toUpperCase().replace(/[\s-]/g,'')
+ if(!/^[A-Z2-7]{26}$/.test(code)){status.textContent='Скопируй все 26 символов кода.';return}
+ button.disabled=true
+ try{
+  status.textContent='Загружаем зашифрованную копию…'
+  const response=await fetch('./transfer.bin',{cache:'no-store',credentials:'omit',redirect:'error'})
+  if(!response.ok)throw Error()
+  const bytes=new Uint8Array(await response.arrayBuffer())
+  if(!f.isConnected)return
+  status.textContent='Проверяем код…'
+  const bits=Array.from(code,c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('')
+  if(!bits.endsWith('00'))throw new DOMException('Invalid code','OperationError')
+  const keyBytes=Uint8Array.from(bits.match(/.{8}/g),b=>parseInt(b,2))
+  const key=await crypto.subtle.importKey('raw',keyBytes,'AES-GCM',false,['decrypt'])
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12))
+  if(!f.isConnected)return
+  const d=JSON.parse(new TextDecoder().decode(plain))
+  status.textContent='Сохраняем библиотеку…'
+  await mergeLibrary(d,validate(d))
+  status.textContent=''
+ }catch(error){status.textContent=error.name==='OperationError'?'Код не подошёл. Скопируй его ещё раз.':'Не удалось загрузить копию. Проверь интернет или выбери файл JSON.'}
+ finally{button.disabled=false}
+}
+async function mergeLibrary(d,art){
+ const known=new Set([...data.entries,...data.watchlist].map(x=>x.id))
+ const incoming=d.entries.filter(x=>!known.has(x.id))
+ const queued=d.watchlist.filter(x=>!known.has(x.id))
+ if(!incoming.length&&!queued.length)return alert('Все записи из копии уже есть на этом устройстве.')
+ if(known.size&&!confirm('Добавить записей: '+incoming.length+', в «Буду смотреть»: '+queued.length+'? Записи на телефоне сохранятся.'))return
+ d={version:1, entries:[...data.entries,...incoming],watchlist:[...data.watchlist,...queued]}
+ for(const id of known)art.delete(id)
+ for(const [id,pic] of covers)art.set(id,pic)
  try{
  await storage('readwrite',s=>{s.clear();s.put(d,'data');for(const [id,pic] of art)s.put(pic,'art:'+id)})
- data=d;covers=art;category=0;watching=false;query.value='';nav.scrollLeft=0;closeSheet();render(true);toast('Библиотека загружена')
+ data=d;covers=art;category=0;watching=false;query.value='';nav.scrollLeft=0;closeSheet();render(true);toast('В библиотеке: '+data.entries.length+' · Буду смотреть: '+data.watchlist.length)
  }catch{alert('Не удалось сохранить копию. Проверь свободное место на устройстве.')}
 }
 async function submit(f){
  const v=Object.fromEntries(new FormData(f))
+ if(f.id==='unlock')return transfer(f,v.code)
  if(f.id==='api'){apiKey=v.key.trim();prefs();return}
  if(f.id==='future'){
  if(!v.title.trim())return
@@ -244,7 +317,7 @@ async function submit(f){
  }
  if(f.id!=='edit'||!v.title.trim())return
  const id=editing||uid(),art=v.art?.size?await thumbnail(v.art):pendingCover
- const x={...f.source,id,title:v.title.trim(),category:v.category,createdAt:f.source.createdAt??now(),releaseDate:v.release.trim(),rating:Number(v.rating)||0,watchStatus:series(v.category)?v.status:'watched',description:v.description,genres:v.genres.split(',').map(g=>g.trim()).filter(Boolean),genre:''}
+ const x={...f.source,id,title:v.title.trim(),category:v.category,createdAt:f.source.createdAt??now(),releaseDate:v.release.trim(),rating:series(v.category)&&v.status==='watching'?(f.source.rating??null):Number(v.rating),watchStatus:series(v.category)?v.status:'watched',description:v.description,genres:v.genres.split(',').map(g=>g.trim()).filter(Boolean),genre:''}
  if(editing)data.entries[data.entries.findIndex(a=>a.id===id)]=x
  else data.entries.unshift(x)
  if(fromLater)data.watchlist=data.watchlist.filter(a=>a.id!==fromLater)
@@ -270,6 +343,7 @@ async function act(a,id){
  case 'theme':theme(id);return prefs()
  case 'forget':apiKey='';return prefs()
  case 'export':return exportData()
+ case 'unlock':return unlock()
  case 'import':return $('#upload').click()
  case 'later':return laterView()
  case 'move':return editor({title:later(id).title,releaseDate:later(id).releaseDate},id)
