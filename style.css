@@ -126,3 +126,5 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 #order{color:var(--dim);font-weight:550;min-width:44px}
 #order span{display:flex;align-items:center;gap:4px;white-space:normal}
 #order:focus-within{color:var(--txt)}
+
+#updateReady{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;box-shadow:0 3px 14px #0003}

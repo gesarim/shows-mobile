@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обновление Shows</title>
+<link rel="icon" href="shows-black-192.png">
+<style>
+body{background:#141518;color:#fafafa;font:16px/1.5 system-ui;text-align:center;margin:20vh auto 0;padding:24px;max-width:380px}
+img{border-radius:20px}p{color:#bec0ce}a{display:inline-block;background:#2080f6;color:white;text-decoration:none;padding:12px 20px;border-radius:32px}
+</style>
+<img src="shows-black-180.png" width="72" height="72" alt="">
+<h1>Shows</h1>
+<p role="status">Обновляем интерфейс…</p>
+<a hidden style="display:none" href="update.html">Повторить</a>
+<script>
+async function refresh(){
+ if(!('serviceWorker' in navigator))return location.replace('./index.html#watching')
+ const sw=navigator.serviceWorker
+ const registration=await sw.register('./sw.js',{updateViaCache:'none'})
+ await registration.update().catch(()=>{})
+ function check(){
+   const pair=new MessageChannel()
+   pair.port1.onmessage=event=>{
+     if(event.data?.build>=12)location.replace('./#watching')
+   }
+   sw.controller?.postMessage('shows-version',[pair.port2])
+ }
+ sw.addEventListener('controllerchange',check)
+ check()
+}
+function retry(){
+ document.querySelector('p').textContent='Не удалось подтвердить обновление. Проверь подключение и повтори попытку. Библиотека сохранена.'
+ const a=document.querySelector('a')
+ a.hidden=false;a.style.display=''
+}
+setTimeout(retry,20000)
+refresh().catch(retry)
+</script>
+</html>

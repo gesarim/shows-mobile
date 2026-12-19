@@ -382,6 +382,29 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
+function watchUpdates(){
+ const sw=navigator.serviceWorker
+ function check(){
+  const pair=new MessageChannel()
+  pair.port1.onmessage=({data})=>{
+   if(data.build<=12||$('#updateReady'))return
+   const button=document.createElement('button')
+   button.id='updateReady'
+   button.className='blue'
+   button.textContent='Обновить Shows'
+   button.onclick=()=>location.reload()
+   document.body.append(button)
+  }
+  sw.controller?.postMessage('shows-version',[pair.port2])
+ }
+ sw.addEventListener('controllerchange',check)
+ check()
+ sw.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+   document.addEventListener('visibilitychange',()=>{
+     if(document.visibilityState==='visible'){check();registration.update().catch(()=>{})}
+   })
+ }).catch(()=>toast('Офлайн-режим недоступен'))
+}
 async function start(){
  const order=$('#order select')
  formats.forEach((text,index)=>order.add(new Option(text,String(index))))
@@ -391,6 +414,7 @@ async function start(){
   scrollTo(0,0)
  }
  await load()
+ if(location.hash==='#watching'){watching=true;history.replaceState(null,'',location.pathname)}
  nav.insertAdjacentHTML('beforeend',cats.map((c,i)=>btn('category',i===6?'Док':c,i)).join(''))
  for(const a of ['later','prefs','add'])$('[data-a='+a+']').innerHTML=icon(a)
  $('#lens').innerHTML=icon('search')
@@ -399,6 +423,6 @@ async function start(){
  document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
  window.onresize=locate
  render()
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-режим недоступен'))
+ if('serviceWorker' in navigator)watchUpdates()
 }
 start().catch(()=>alert('Не удалось открыть хранилище Shows. Открой приложение вне приватного режима.'))
