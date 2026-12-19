@@ -141,7 +141,13 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 #undoBar button{background:transparent;color:var(--light)}
 #undoBar i{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--blue);transform-origin:left}
 @media(max-width:350px){#future{gap:5px;grid-template-columns:minmax(0,1fr) 104px 44px}#future input{padding-inline:7px}}
-#syncBox{padding-bottom:18px;border-bottom:1px solid var(--line);min-width:0}
+.settings.stack{gap:0}
+.settings section{min-width:0;padding:14px 0;gap:9px}
+.settings section:last-child{padding-bottom:0}
+.settings section+section{border-top:1px solid var(--line)}
+.settings h3{margin:0 0 2px}
+.settings summary{color:var(--dim);font-size:13px;text-align:center;cursor:pointer}
+.settings summary small{display:inline}
 #syncBox a{color:var(--light)}
 #syncBox .auto{display:flex;align-items:center;gap:12px}
 #automatic{width:22px;height:22px;min-height:0;accent-color:var(--blue)}

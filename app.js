@@ -112,7 +112,7 @@ function render(animate=false){
  if(!items.length){
  lib.className='empty'
  const first=!data.entries.length&&!category&&!query.value
- lib.innerHTML=first?'<img src="shows-black-180.png" alt=""><h2>Твоя библиотека</h2><p>Открой файл из Safari или перенеси коллекцию с Mac.</p>'+btn('unpack','Открыть файл с ключами','','blue')+btn('unlock','Перенести по коду')+btn('import','Выбрать файл')+btn('add','Добавить вручную'):
+ lib.innerHTML=first?'<img src="shows-black-180.png" alt=""><h2>Твоя библиотека</h2><p>Открой файл из Safari или перенеси коллекцию с Mac.</p>'+btn('unpack','Открыть файл с ключами','','blue')+btn('unlock','Перенести по коду')+btn('add','Добавить вручную'):
  '<h2>'+(query.value?'Ничего не найдено':'Здесь пока пусто')+'</h2><br>'+(query.value?btn('clear','Сбросить поиск'):btn('add','Добавить запись','','blue'))
  }
  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)lib.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
@@ -153,7 +153,26 @@ function laterView(){
  f.oninput=()=>{f.querySelector('button').disabled=!f.elements.title.value.trim()}
 }
 function prefs(){
- show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><div id="syncBox" class="stack"></div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>' + '<small>Ключ нужен для поиска и загрузки кадров из TMDB. Он хранится на этом устройстве. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small>'+btn('portable','Перенос с ключами')+btn('refreshApp','Обновить Shows')+'<small id="buildStatus" role="status">Версия '+appBuild+'</small></div>')
+ const themes=['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')
+ show('Настройки',`<div class="stack settings">
+  <section class="stack"><h3>Оформление</h3><div class="tags">${themes}</div></section>
+  <section id="syncBox" class="stack"></section>
+  <section class="stack">
+   <h3>Поиск в TMDB</h3>
+   <form id="api">
+    <input type="password" name="key" autocomplete="off" placeholder="API Read Access Token" aria-label="Ключ TMDB">
+    <button>${apiKey?'Заменить ключ':'Подключить'}</button>
+   </form>
+  </section>
+  <section class="stack">
+   <h3>Приложение</h3>
+   ${btn('portable','Перенос с ключами')}
+   ${btn('refreshApp','Обновить Shows')}
+   <details><summary><small id="buildStatus" role="status">Версия ${appBuild}</small></summary>
+    <small lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</small>
+   </details>
+  </section>
+ </div>`)
  ghSync.panel()
 }
 const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
@@ -257,13 +276,8 @@ async function choose(i){
  const cat=f.elements.category.value
  editor({...f.source,rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover||pendingCover)
 }
-function backupData(){
+function transferLibrary(){
  return {version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist}
-}
-function exportData(){
- const json=JSON.stringify(backupData())
- const link=document.createElement('a');link.download='Shows-'+new Date().toISOString().slice(0,10)+'.json'
- link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
 function validate(d){
  if(d?.version!==1||!Array.isArray(d.entries)||!Array.isArray(d.watchlist))throw Error()
@@ -281,13 +295,6 @@ function validate(d){
  }
  }
  return art
-}
-$('#upload').onchange=async e=>{
- const file=e.target.files[0];if(!file)return
- e.target.value=''
- let d,art
- try{d=JSON.parse(await file.text());art=validate(d)}catch{return alert('Выбери файл Shows-iPhone.json или JSON, сохранённый из мобильной версии Shows.')}
- await mergeLibrary(d,art)
 }
 function unlock(){
  show('Перенос с Mac','<form id="unlock"><p>Вставь код из файла Shows-code.txt. Библиотека расшифруется на этом устройстве.</p><input name="code" aria-label="Код переноса" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Код переноса" required type="password"><button class="blue">Загрузить библиотеку</button><small role="status"></small></form>')
@@ -314,7 +321,7 @@ async function transfer(f,raw){
   status.textContent='Сохраняем библиотеку…'
   await mergeLibrary(d,validate(d))
   status.textContent=''
- }catch(error){status.textContent=error.name==='OperationError'?'Код не подошёл. Скопируй его ещё раз.':'Не удалось загрузить копию. Проверь интернет или выбери файл JSON.'}
+ }catch(error){status.textContent=error.name==='OperationError'?'Код не подошёл. Скопируй его ещё раз.':'Не удалось загрузить копию. Проверь подключение и повтори попытку.'}
  finally{button.disabled=false}
 }
 async function mergeLibrary(d,art){
@@ -370,9 +377,7 @@ async function act(a,id){
  case 'refreshApp':return refreshApp()
  case 'syncNow':setTimeout(()=>ghSync.sync(),0);return
  case 'theme':theme(id);return prefs()
- case 'export':return exportData()
  case 'unlock':return unlock()
- case 'import':return $('#upload').click()
  case 'later':return laterView()
  case 'move':return editor({title:later(id).title,releaseDate:later(id).releaseDate},id)
  case 'delLater':if(confirm('Убрать из списка?')){data.watchlist=data.watchlist.filter(v=>v.id!==id);await save();laterView()}return
@@ -405,7 +410,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=24
+const appBuild=25
 async function refreshApp(){
  const status=$('#buildStatus')
  status.textContent='Проверяем обновления…'

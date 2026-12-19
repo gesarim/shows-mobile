@@ -8,7 +8,7 @@ const portable=(()=>{
  }
  function open(){
    show('Перенос с ключами','<div class="stack"><p>В Safari сохрани файл в «Файлы». Затем открой Shows с главного экрана и выбери этот файл здесь.</p>'+
-    btn('pack','Создать файл','','blue')+btn('unpack','Открыть файл')+'<small>Внутри — библиотека, обложки, список «Буду смотреть» и сохранённые ключи. Файл защищён паролем. Обычная копия JSON ключей не содержит.</small></div>')
+    btn('pack','Создать файл','','blue')+btn('unpack','Открыть файл')+'<small>Внутри — библиотека, обложки, список «Буду смотреть» и сохранённые ключи. Файл защищён паролем.</small></div>')
  }
  async function readSettings(){
    const settings={}
@@ -34,7 +34,7 @@ const portable=(()=>{
    status.textContent='Подожди немного…'
    if(!v.archive){
      const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
-     const payload={library:backupData(),tmdb:apiKey,theme:mode(),...await readSettings()}
+     const payload={library:transferLibrary(),tmdb:apiKey,theme:mode(),...await readSettings()}
      const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derive(v.password,salt),utf.encode(JSON.stringify(payload)))
      if(!f.isConnected)return
      const url=URL.createObjectURL(new Blob([header,salt,iv,encrypted],{type:'application/octet-stream'}))
