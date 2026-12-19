@@ -1,7 +1,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;--bg:#141518;--txt:#f7f8fb;--dim:#a4a6b0;--tile:#24262c;--line:#ffffff16;--pill:#41434c;--blue:#2284ff;--light:#65adff;--menu-gap:calc(35px - var(--reserved-bottom,0px));--base:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#141518;--txt:#f7f8fb;--dim:#a4a6b0;--tile:#24262c;--line:#ffffff16;--pill:#41434c;--blue:#2284ff;--light:#65adff;--menu-gap:35px;--base:env(safe-area-inset-bottom,0px)}
 :root.light{color-scheme:light;--bg:#f7f8fb;--txt:#16171c;--dim:#676a73;--tile:#e9ebf1;--pill:white;--line:#0001;--light:#0968da}
-body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.38 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.25px}
+body{min-height:100dvh;margin:0;background:var(--bg);color:var(--txt);font:16px/1.38 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.25px}
 button,input,textarea,select{font:inherit;color:inherit;border:0;min-width:0}
 button,select{cursor:pointer}button{background:var(--tile);border-radius:24px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;font-weight:550;transition:scale .16s,background .16s;touch-action:manipulation}
 button:active{scale:.95}svg{width:21px;height:21px;flex:none;display:block}
@@ -29,6 +29,8 @@ h1 span{color:var(--dim);font-weight:500;font-size:.81em}
 b,small{display:block}b{font-size:16px;line-height:1.23;overflow-wrap:anywhere}small,p{color:var(--dim);font-weight:400}small{font-size:13px;margin-top:4px}
 .caption small{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .result{display:flex;align-items:center;gap:14px;width:100%;justify-content:start;text-align:left}footer{position:fixed;top:auto;bottom:0;left:0;right:0;padding:10px 12px var(--menu-gap);background:linear-gradient(transparent,var(--bg) 93%);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Keep the standalone menu anchored to the screen when a shorter list stops scrolling. */
+.standalone footer{top:0;bottom:auto;transform:translateY(calc(var(--menu-height,100dvh) - 100%))}
 nav{isolation:isolate;position:relative;background:color-mix(in srgb,var(--tile) 92%,transparent);border:1px solid var(--line);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);gap:2px;box-shadow:0 5px 24px #0002;overflow:auto;scrollbar-width:none;padding:6px;border-radius:34px;width:max-content;max-width:100%}
 nav::-webkit-scrollbar{display:none}nav button{min-height:42px;flex:none;font-size:14px}nav button.active{color:var(--txt)}
 nav i{position:absolute;left:0;top:6px;height:42px;background:var(--pill);border-radius:30px;z-index:-1;transition:transform .38s cubic-bezier(.2,.82,.22,1.04),width .32s ease}

@@ -421,7 +421,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=33
+const appBuild=34
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')
@@ -479,18 +479,26 @@ async function start(){
  query.oninput=()=>{render();scrollTo(0,0)}
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)run(()=>act(b.dataset.a,b.dataset.id))})
  document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
- function positionMenu(){
-  // Some standalone windows already exclude the home indicator.
-  const vv=window.visualViewport
-  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches
-  const gap=standalone&&vv?.scale===1?screen.height-vv.height-vv.offsetTop:0
-  document.documentElement.style.setProperty('--reserved-bottom',(gap>0&&gap<=35?gap:0)+'px')
+ window.onresize=locate
+ if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){
+  const root=document.documentElement
+  root.classList.add('standalone')
+  function positionMenu(){
+   const vv=window.visualViewport
+   if(vv&&vv.scale!==1)return
+   // On a full-screen iPhone the viewport can shrink by the status bar
+   // or home indicator. Keep the same screen edge across category changes.
+   const height=vv?.height??innerHeight
+   const fullScreen=Math.abs(screen.width-innerWidth)<2&&Math.abs(screen.height-height)<=100
+   const edge=fullScreen?screen.height:height+(vv?.offsetTop||0)
+   root.style.setProperty('--menu-height',edge+'px')
+  }
+  window.addEventListener('resize',positionMenu)
+  window.visualViewport?.addEventListener('resize',positionMenu)
+  window.addEventListener('pageshow',positionMenu)
+  positionMenu()
+  navigator.storage?.persist?.().catch(()=>{})
  }
- window.onresize=()=>{positionMenu();locate()}
- window.visualViewport?.addEventListener('resize',positionMenu)
- window.addEventListener('pageshow',positionMenu)
- positionMenu()
- if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.().catch(()=>{})
  render()
  if(updated){
   if(appBuild>=updated){
