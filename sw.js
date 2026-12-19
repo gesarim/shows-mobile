@@ -1,4 +1,4 @@
-const build=19
+const build=20
 const cacheName='shows-mobile-'+build
 const assets=['./','index.html','app.js','tracking.js','details.js','sync.js','merge.js','style.css','manifest.webmanifest','shows-black-512.png','shows-black-192.png','shows-black-180.png']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
