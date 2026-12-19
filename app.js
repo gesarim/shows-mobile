@@ -94,7 +94,8 @@ function render(animate=false){
  $('h1').innerHTML=cats[category]+' <span>('+all.length+')</span>'
  const tabs=!category||series(cats[category])
  $('#status').innerHTML=tabs?['Смотрю','Посмотрел'].map((t,i)=>btn('tab',t,i,watching===(i===0)?'active':'')).join(''):''
- $('#order').innerHTML=icon('sort')+formats[sort]
+ $('#order span').innerHTML=icon('sort')+formats[sort]
+ $('#order select').value=String(sort)
  $('[data-a=layout]').innerHTML=icon(list?'grid':'list')
  nav.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',i===category);b.setAttribute('aria-pressed',i===category)})
  locate()
@@ -345,8 +346,6 @@ async function act(a,id){
  case 'tab':watching=id==='0';break
  case 'layout':list=!list;break
  case 'clear':query.value='';break
- case 'sort':return show('Сортировка','<div class="stack">'+formats.map((t,i)=>btn('order',t,i,i===sort?'on':'')).join('')+'</div>')
- case 'order':sort=+id;closeSheet();break
  case 'prefs':return prefs()
  case 'theme':theme(id);return prefs()
  case 'forget':apiKey='';return prefs()
@@ -384,6 +383,13 @@ async function run(fn){
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
 async function start(){
+ const order=$('#order select')
+ formats.forEach((text,index)=>order.add(new Option(text,String(index))))
+ order.onchange=()=>{
+  sort=Number(order.value)
+  render(true)
+  scrollTo(0,0)
+ }
  await load()
  nav.insertAdjacentHTML('beforeend',cats.map((c,i)=>btn('category',i===6?'Док':c,i)).join(''))
  for(const a of ['later','prefs','add'])$('[data-a='+a+']').innerHTML=icon(a)

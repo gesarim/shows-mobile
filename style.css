@@ -122,3 +122,7 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 .seasonRating output{flex:none}
 #sheet:has(#finish) h2{font-size:21px}
 @media(max-width:365px){.tracking{padding:11px}.episodes{grid-template-columns:repeat(5,minmax(0,1fr))}.seriesFoot button{padding:0 8px;font-size:13px}}
+
+#order{color:var(--dim);font-weight:550;min-width:44px}
+#order span{display:flex;align-items:center;gap:4px;white-space:normal}
+#order:focus-within{color:var(--txt)}
