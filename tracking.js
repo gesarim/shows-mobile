@@ -47,15 +47,24 @@ function trackingCard(x) {
     ${episodePanel(x)}
   </article>`
 }
+// iOS displays even hidden placeholder options in the native picker.
+function resetTrackingMenus(root) {
+  for(const menu of root.querySelectorAll('select[data-tracking-menu]'))menu.selectedIndex=-1
+}
 function refreshTracking(x) {
   const card=document.querySelector('[data-show="'+x.id+'"]')
-  if(card)card.outerHTML=trackingCard(x)
+  if(!card)return
+  const wrapper=document.createElement('template')
+  wrapper.innerHTML=trackingCard(x)
+  const next=wrapper.content.firstElementChild
+  card.replaceWith(next)
+  resetTrackingMenus(next)
 }
 document.addEventListener('change',e=>{
   const menu=e.target
   if(menu.matches('select[data-tracking-menu]')){
     const action=menu.value
-    menu.value=''
+    menu.selectedIndex=-1
     if(action)return run(()=>act(action,menu.dataset.trackingMenu))
     return
   }
@@ -68,9 +77,8 @@ function trackingMenu(x,full=false) {
   return `<label class="picker trackingMenu ${full?'blue':'compact'}">
     ${full?'Управление просмотром':icon('dots')}
     <select data-tracking-menu="${esc(x.id)}" aria-label="Управление просмотром — ${esc(x.title)}">
-      <option value="" selected disabled hidden></option>
       <option value="season">Добавить сезон</option>
-      <option value="edit">Редактировать сериал</option>
+      <option value="edit">Редактировать</option>
       <option value="finish">Завершить просмотр</option>
       <option value="cancelSeries">Отменить просмотр</option>
     </select>

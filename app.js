@@ -110,6 +110,7 @@ function render(animate=false){
  const sub=[year(x),genres(x)||x.category].filter(Boolean).join(' · ')
  return btn('detail',poster(x)+'<span class="caption"><b>'+esc(x.title)+'</b><small>'+esc(sub)+'</small></span>',x.id,'card')
  }).join('')
+ if(track)resetTrackingMenus(lib)
  if(!items.length){
  lib.className='empty'
  const first=!data.entries.length&&!category&&!query.value
@@ -137,6 +138,7 @@ function detail(x,scroll=0){
  head.querySelector('button').insertAdjacentHTML('beforebegin',actions.map(([action,symbol,label])=>
   `<button type="button" aria-label="${label}" data-a="${action}" data-id="${esc(x.id)}">${icon(symbol)}</button>`
  ).join(''))
+ resetTrackingMenus(sheet)
  loadFrames(x)
  dlg.scrollTop=scroll
 }
@@ -419,7 +421,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=32
+const appBuild=33
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')
