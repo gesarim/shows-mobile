@@ -98,7 +98,11 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 .seriesTitle .poster{width:63px;flex:none;border-radius:11px}
 .seriesTitle>span+span{flex:1;min-width:0}
 .seriesTitle b{font-size:17px}
-.trackingTop>button+button{background:var(--line);width:38px;min-width:38px;min-height:38px}
+.trackingMenu{justify-content:center;border-radius:24px}
+.trackingMenu.compact{background:var(--line);flex:0 0 38px;min-height:38px}
+.trackingMenu.compact svg{width:21px;height:21px}
+.trackingMenu select{width:100%;cursor:pointer}
+.trackingMenu:focus-within{outline:2px solid var(--blue);outline-offset:2px}
 .meter{display:block;background:var(--line);height:5px;border-radius:6px;margin-top:10px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--blue);border-radius:inherit}
 .seasonLine{justify-content:space-between;margin:9px 0 4px;gap:6px}

@@ -123,7 +123,7 @@ function detail(x,scroll=0){
  '<small>'+esc([x.country,x.production].filter(Boolean).join(' · '))+'</small>'+
  '<div id="frames"></div>'+
  (x.recommendedSeasons?'<p>Рекомендованные сезоны · '+esc(x.recommendedSeasons)+'</p>':'')+
- (series(x.category)?btn(x.watchStatus==='watching'?'actions':'toggle',x.watchStatus==='watching'?'Управление просмотром':'Продолжить смотреть',x.id,'blue')+
+ (series(x.category)?(x.watchStatus==='watching'?trackingMenu(x,true):btn('toggle','Продолжить смотреть',x.id,'blue'))+
  (x.seasonProgress||[]).map((s,i)=>'<div><h3>'+esc(s.seasonName||'Сезон '+s.seasonNumber)+(s.rating?' '+ratingBadge(s.rating):'')+' · '+s.watchedEpisodes.length+'/'+s.episodeCount+'</h3><div class="tags">'+Array.from({length:s.episodeCount},(_,n)=>btn('ep',n+1,x.id+':'+i+':'+(n+1),s.watchedEpisodes.includes(n+1)?'on':'')).join('')+'</div></div>').join('')+btn('season','Добавить сезон',x.id):'')+
  btn('edit','Редактировать',x.id)+btn('delete','Удалить запись',x.id,'danger')+'</div>')
  const head=sheet.querySelector('.head')
@@ -400,7 +400,7 @@ async function act(a,id){
  const [key,i,n]=id.split(':'),entry=find(key),s=entry.seasonProgress[i],y=dlg.scrollTop
  s.watchedEpisodes=s.watchedEpisodes.includes(+n)?s.watchedEpisodes.filter(k=>k!==+n):[...s.watchedEpisodes,+n]
  await save();return detail(entry,y)}
- case 'season':case 'configure':case 'actions':case 'finish':case 'cancelSeries':
+ case 'season':case 'configure':case 'finish':case 'cancelSeries':
  case 'expand':case 'dropSeason':case 'episode':return trackingAction(a,id)
  default:return
  }
@@ -411,7 +411,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=27
+const appBuild=28
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')

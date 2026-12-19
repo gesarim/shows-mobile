@@ -42,7 +42,7 @@ function trackingCard(x) {
         <span><b>${esc(x.title)}</b><small>${total?'Просмотрено '+seen+' из '+total:esc(x.category)}</small>
         <span class="meter"><i style="width:${total?100*seen/total:0}%"></i></span></span>
       </button>
-      <button aria-label="Действия с сериалом" data-a="actions" data-id="${x.id}">${icon('dots')}</button>
+      ${trackingMenu(x)}
     </div>
     ${episodePanel(x)}
   </article>`
@@ -52,15 +52,29 @@ function refreshTracking(x) {
   if(card)card.outerHTML=trackingCard(x)
 }
 document.addEventListener('change',e=>{
+  const menu=e.target
+  if(menu.matches('select[data-tracking-menu]')){
+    const action=menu.value
+    menu.value=''
+    if(action)return run(()=>act(action,menu.dataset.trackingMenu))
+    return
+  }
   const id=e.target.dataset.season
   if(!id)return
   selectedSeasons.set(id,Number(e.target.value))
   refreshTracking(find(id))
 })
-function trackingActions(x) {
-  show('Управление просмотром','<div class="stack">'+
-    btn('season','Добавить сезон',x.id)+btn('edit','Редактировать сериал',x.id)+
-    btn('finish','Завершить просмотр',x.id,'blue')+btn('cancelSeries','Отменить просмотр',x.id,'danger')+'</div>')
+function trackingMenu(x,full=false) {
+  return `<label class="picker trackingMenu ${full?'blue':'compact'}">
+    ${full?'Управление просмотром':icon('dots')}
+    <select data-tracking-menu="${esc(x.id)}" aria-label="Управление просмотром — ${esc(x.title)}">
+      <option value="" selected disabled hidden></option>
+      <option value="season">Добавить сезон</option>
+      <option value="edit">Редактировать сериал</option>
+      <option value="finish">Завершить просмотр</option>
+      <option value="cancelSeries">Отменить просмотр</option>
+    </select>
+  </label>`
 }
 function seasonForm(x,adding) {
   const seasons=seasonsOf(x),s=adding?null:currentSeason(x)
@@ -123,7 +137,6 @@ async function stopWatching(x,message) {
 async function trackingAction(a,id) {
   const [key,number]=id.split(':'),x=find(key),s=currentSeason(x)
   switch(a){
-    case 'actions':return trackingActions(x)
     case 'configure':return seasonForm(x,false)
     case 'season':return seasonForm(x,true)
     case 'finish':return finishForm(x)
