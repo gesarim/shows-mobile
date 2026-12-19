@@ -112,7 +112,7 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 .picker svg,.countBtn svg{width:17px;height:17px}
 .countBtn,.expand{font-size:14px;color:var(--light);padding:0;background:transparent;flex:none}
 .episodes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
-.episodes button{min-width:0;min-height:40px;padding:0;position:relative;border-radius:12px;background:var(--line);font-size:14px}
+.episodes button{width:100%;aspect-ratio:1;align-self:start;min-width:0;min-height:0;padding:0;position:relative;border-radius:12px;background:var(--line);font-size:14px}
 .episodes button.on{background:var(--blue)}
 .episodes button.fresh{color:#241b00;background:#ffcf53}
 .expand{width:100%;min-height:36px;margin-bottom:-7px}
