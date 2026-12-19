@@ -41,8 +41,8 @@ const ghSync=(()=>{
    const box=$('#syncBox')
    if(!box)return
    box.innerHTML='<h3>Синхронизация</h3><small id="syncStatus" role="status"></small>'+
-    (key?'<label class="auto"><input type="checkbox" id="automatic" '+(enabled?'checked':'')+'> Автоматически</label>'+
-     btn('syncNow','Синхронизировать сейчас','','blue')+btn('disconnect','Отключить GitHub'):
+    (key&&!message.startsWith('Проверь доступ')?'<label class="auto"><input type="checkbox" id="automatic" '+(enabled?'checked':'')+'> Автоматически</label>'+
+     btn('syncNow','Синхронизировать сейчас','','blue'):
      '<p>Подключи приватную библиотеку на Mac и iPhone.</p><a target="_blank" rel="noopener noreferrer" href="'+tokenURL+'">Создать токен GitHub ↗</a><small>Выбери Only select repositories → shows-library, Contents → Read and write. Токен сохранится в данных сайта на этом устройстве.</small><form id="connectGit"><input type="password" autocomplete="off" name="token" required placeholder="github_pat_…" aria-label="Токен GitHub"><button class="blue">Подключить GitHub</button></form>')+
     '<small>Обмен при запуске, после изменений и раз в 15 минут, пока Shows открыт. При первом подключении записи объединяются.</small>'
    if($('#automatic'))$('#automatic').onchange=async e=>{
@@ -52,12 +52,13 @@ const ghSync=(()=>{
      e.preventDefault();e.stopPropagation()
      const token=e.target.elements.token.value.trim()
      if(!/^github_pat_[\w]+$/.test(token)){message='Нужен fine-grained токен GitHub.';status();return}
+     const previous=key
      key=token;running=true;status()
      try{
        const repo=await request()
        if(!repo.private||repo.permissions?.push===false)throw Error('Нужен доступ на запись к shows-library.')
        enabled=true;await config();running=false;panel();sync()
-     }catch{key='';running=false;message='Не удалось подключиться. Проверь интернет, токен и права репозитория.';status()}
+     }catch{key=previous;running=false;message='Не удалось подключиться. Проверь интернет, токен и права репозитория.';status()}
    }
    status()
  }
@@ -105,14 +106,9 @@ const ghSync=(()=>{
      if($('#syncBox'))prefs()
    }catch(error){
      message=error.message?.startsWith('Проверь')||error.message?.startsWith('GitHub')?error.message:'Обмен не завершён. Локальные данные сохранены.'
+     if(message.startsWith('Проверь доступ'))panel()
      schedule(error.message?.includes('Повторяем')?3000:90000)
    }finally{running=false;status()}
- }
- async function disconnect(){
-   if(running)return
-   clearTimeout(timer);key='';last=0;message=''
-   await storage('readwrite',s=>s.delete('github:config'))
-   panel()
  }
  async function start(){
    const conf=await readLocal('config')
@@ -122,5 +118,5 @@ const ghSync=(()=>{
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(500)})
    setInterval(()=>{if(!document.hidden&&enabled)sync()},900000)
  }
- return {start,panel,changed,sync,disconnect}
+ return {start,panel,changed,sync}
 })()
