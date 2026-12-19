@@ -2,7 +2,7 @@
 let deletion, undoTimer
 async function deleteWithUndo(x) {
   const index=data.entries.indexOf(x)
-  if(index<0)return
+  if(index<0||!confirm(`Вы действительно хотите удалить «${x.title}» из библиотеки?`))return
   const record={x,index,cover:covers.get(x.id)}
   data.entries.splice(index,1)
   await save(x.id,null)
