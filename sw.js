@@ -1,4 +1,4 @@
-const cacheName='shows-mobile-02'
+const cacheName='shows-mobile-03'
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['./','index.html','app.js','style.css','manifest.webmanifest','icon.png','small.png','touch.png'])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('shows-mobile-')&&name!==cacheName)await caches.delete(name)

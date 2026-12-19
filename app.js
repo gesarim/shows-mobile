@@ -2,14 +2,21 @@
 const $=s=>document.querySelector(s), cats=['Все','Фильмы','Сериалы','Мультсериалы','Мультфильмы','Аниме','Документалки']
 const series=c=>[2,3,5].includes(cats.indexOf(c)), uid=()=>crypto.randomUUID(), now=()=>Date.now()/1000-978307200
 const esc=x=>String(x??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';')
-const paths={
-later:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-add:'M12 4v16M4 12h16',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
-prefs:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h3m4 0h9M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-sort:'M7 20V4L3 8M17 4v16l4-4',list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
-grid:'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z',
-close:'M6 6l12 12M6 18L18 6',film:'M3 5h18v14H3ZM7 5v14M17 5v14M3 10h4m10 0h4M3 14h4m10 0h4'}
-const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
+// Tabler Icons 3.60.0 — https://tabler.io/icons (MIT, TABLER-LICENSE.txt)
+const icons={
+  "later": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /> <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\" /> </svg>",
+  "add": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-plus\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M12 5l0 14\" /> <path d=\"M5 12l14 0\" /> </svg>",
+  "search": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-search\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" /> <path d=\"M21 21l-6 -6\" /> </svg>",
+  "prefs": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-adjustments-horizontal\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 6l8 0\" /> <path d=\"M16 6l4 0\" /> <path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 12l2 0\" /> <path d=\"M10 12l10 0\" /> <path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M4 18l11 0\" /> <path d=\"M19 18l1 0\" /> </svg>",
+  "sort": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrows-sort\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 9l4 -4l4 4m-4 -4v14\" /> <path d=\"M21 15l-4 4l-4 -4m4 4v-14\" /> </svg>",
+  "list": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-list\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M9 6l11 0\" /> <path d=\"M9 12l11 0\" /> <path d=\"M9 18l11 0\" /> <path d=\"M5 6l0 .01\" /> <path d=\"M5 12l0 .01\" /> <path d=\"M5 18l0 .01\" /> </svg>",
+  "grid": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-layout-grid\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> </svg>",
+  "close": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-x\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M18 6l-12 12\" /> <path d=\"M6 6l12 12\" /> </svg>",
+  "film": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-movie\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12\" /> <path d=\"M8 4l0 16\" /> <path d=\"M16 4l0 16\" /> <path d=\"M4 8l4 0\" /> <path d=\"M4 16l4 0\" /> <path d=\"M4 12l16 0\" /> <path d=\"M16 8l4 0\" /> <path d=\"M16 16l4 0\" /> </svg>",
+  "trash": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-trash\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 7l16 0\" /> <path d=\"M10 11l0 6\" /> <path d=\"M14 11l0 6\" /> <path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\" /> <path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\" /> </svg>",
+  "star": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\" class=\"icon icon-tabler icons-tabler-filled icon-tabler-star\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z\" /> </svg>"
+}
+const icon=k=>icons[k]
 const btn=(a,t,id='',cls='')=>'<button type="button" class="'+cls+'" data-a="'+a+'" data-id="'+esc(id)+'">'+t+'</button>'
 const nav=$('nav'), dlg=$('dialog'), sheet=$('#sheet'), query=$('#query')
 let db, data={entries:[],watchlist:[]},covers=new Map(),category=0, watching=false, sort=0, list=false, toastTimer,closeTimer,editing,fromLater,results=[],pendingCover,apiKey='',busy=false
@@ -74,7 +81,7 @@ function locate(){
 function poster(x,badge=true){
  const pic=covers.get(x.id)
  return '<span class="poster">'+(pic?'<img loading="lazy" alt="" src="'+pic+'">':icon('film'))+
- (badge&&x.rating?'<span class="badge '+(x.rating===10?'top':'')+'">★ '+esc(x.rating)+'/10</span>':'')+'</span>'
+ (badge&&x.rating?'<span class="badge '+(x.rating===10?'top':'')+'">'+icon('star')+esc(x.rating)+'/10</span>':'')+'</span>'
 }
 const year=x=>String(x.releaseDate||'').match(/\d{4}/)?.[0]||''
 const genres=x=>x.genres?.join(', ')||x.genre||''
@@ -107,7 +114,7 @@ function render(animate=false){
  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)lib.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
 }
 function detail(x,scroll=0){
- show('Карточка','<div class="row info">'+poster(x,false)+'<div><small>'+esc([x.category,year(x)].filter(Boolean).join(' · '))+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(genres(x))+'</p><h3>'+[x.rating?'★ '+esc(x.rating)+'/10':'',x.tmdbRating?'TMDB '+Number(x.tmdbRating).toFixed(1):''].filter(Boolean).join(' · ')+'</h3></div></div><br><div class="stack">'+
+ show('Карточка','<div class="row info">'+poster(x,false)+'<div><small>'+esc([x.category,year(x)].filter(Boolean).join(' · '))+'</small><h2>'+esc(x.title)+'</h2><p>'+esc(genres(x))+'</p><h3>'+[x.rating?icon('star')+esc(x.rating)+'/10':'',x.tmdbRating?'TMDB '+Number(x.tmdbRating).toFixed(1):''].filter(Boolean).join(' · ')+'</h3></div></div><br><div class="stack">'+
  (x.originalTitle&&x.originalTitle!==x.title?'<p>'+esc(x.originalTitle)+'</p>':'')+esc(x.description).replaceAll('\n','<br>')+
  '<small>'+esc([x.country,x.production].filter(Boolean).join(' · '))+'</small>'+
  (x.recommendedSeasons?'<p>Рекомендованные сезоны · '+esc(x.recommendedSeasons)+'</p>':'')+
@@ -117,8 +124,24 @@ function detail(x,scroll=0){
  dlg.scrollTop=scroll
 }
 function laterView(){
- show('Буду смотреть','<form id="future"><input required maxlength="200" name="title" placeholder="Название"><input name="release" placeholder="Дата выхода, если известна"><button class="blue">В список</button></form><h3>Список ('+data.watchlist.length+')</h3><div class="stack">'+
- data.watchlist.map(x=>'<div class="result"><span><b>'+esc(x.title)+'</b><small>'+esc(x.releaseDate)+'</small></span>'+btn('move','В коллекцию',x.id)+btn('delLater','×',x.id,'danger')+'</div>').join('')+'</div>')
+ const rows=data.watchlist.map(x=>`
+  <div class="watch-row">
+   <span class="watch-eye">${icon('later')}</span>
+   <div class="watch-copy"><b>${esc(x.title)}</b><small>${esc(x.releaseDate||'Дата выхода не указана')}</small></div>
+   <button type="button" data-a="move" data-id="${esc(x.id)}" aria-label="Добавить в коллекцию — ${esc(x.title)}"><span class="blue">${icon('add')}</span></button>
+   <button type="button" data-a="delLater" data-id="${esc(x.id)}" aria-label="Удалить из списка — ${esc(x.title)}"><span>${icon('trash')}</span></button>
+  </div>`).join('')
+ show('Буду смотреть',`
+  <h3 class="watch-new">Новая запись</h3>
+  <form id="future">
+   <input required maxlength="200" name="title" placeholder="Название" aria-label="Название">
+   <input name="release" placeholder="Дата выхода" aria-label="Дата выхода">
+   <button class="blue" aria-label="Добавить в список" disabled>${icon('add')}</button>
+  </form>
+  <h3>Список (${data.watchlist.length})</h3>
+  <div class="watch-list">${rows||'<p>Пока здесь пусто. Добавь то, что хочешь посмотреть позже.</p>'}</div>`)
+ const f=$('#future')
+ f.oninput=()=>{f.querySelector('button').disabled=!f.elements.title.value.trim()}
 }
 function prefs(){
  show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Загрузить копию JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию. Синхронизации с Mac нет.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>'+(apiKey?btn('forget','Отключить'):'')+'<small>Ключ нужен только для поиска новых записей в TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small><h3>Установка на iPhone</h3><p>В Safari нажми «Поделиться» → «На экран Домой». Открой Shows с экрана Домой и только потом загрузи копию.</p></div>')
