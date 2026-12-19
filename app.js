@@ -174,6 +174,7 @@ function prefs(){
   </section>
  </div>`)
  ghSync.panel()
+ if(availableBuild>appBuild)$('#buildStatus').textContent='Доступна версия '+availableBuild
 }
 const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
 function editor(x={},origin='',art){
@@ -410,7 +411,8 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=25
+const appBuild=26
+let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')
  status.textContent='Проверяем обновления…'
@@ -419,23 +421,22 @@ async function refreshApp(){
   const latest=Number((await response.text()).match(/const build=(\d+)/)?.[1])
   if(!response.ok||!latest)throw Error()
   if(latest<=appBuild){status.textContent='Установлена последняя версия · '+appBuild;return}
-  location.assign('./update.html?v='+latest)
+  location.replace('./update.html?v='+latest)
  }catch{status.textContent='Проверь подключение и повтори попытку.'}
 }
 function watchUpdates(){
  const sw=navigator.serviceWorker
  function check(){
+  if(!sw.controller)return
   const pair=new MessageChannel()
   pair.port1.onmessage=({data})=>{
-   if(data.build<=appBuild||$('#updateReady'))return
-   const button=document.createElement('button')
-   button.id='updateReady'
-   button.className='blue'
-   button.textContent='Обновить Shows'
-   button.onclick=()=>location.reload()
-   document.body.append(button)
+   pair.port1.close()
+   if(data.build<=appBuild)return
+   availableBuild=data.build
+   const status=$('#buildStatus')
+   if(status)status.textContent='Доступна версия '+availableBuild
   }
-  sw.controller?.postMessage('shows-version',[pair.port2])
+  sw.controller.postMessage('shows-version',[pair.port2])
  }
  sw.addEventListener('controllerchange',check)
  check()
@@ -458,7 +459,10 @@ async function start(){
   scrollTo(0,0)
  }
  await load()
- if(location.hash==='#watching'){watching=true;history.replaceState(null,'',location.pathname)}
+ const params=new URLSearchParams(location.search)
+ const updated=Number(params.get('updated'))
+ if(location.hash==='#watching')watching=true
+ if(updated||watching)history.replaceState(null,'',updated?'./':location.pathname)
  nav.insertAdjacentHTML('beforeend',cats.map((c,i)=>btn('category',i===6?'Док':c,i)).join(''))
  for(const a of ['later','prefs','add'])$('[data-a='+a+']').innerHTML=icon(a)
  $('#lens').innerHTML=icon('search')
@@ -478,6 +482,19 @@ async function start(){
  positionMenu()
  if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.().catch(()=>{})
  render()
+ if(updated){
+  if(appBuild>=updated){
+   const notice=document.createElement('div')
+   notice.id='updateNotice'
+   notice.setAttribute('role','status')
+   notice.textContent='Обновлено до версии '+appBuild
+   document.body.append(notice)
+   setTimeout(()=>notice.remove(),3500)
+  }else{
+   if(!params.has('retry'))return location.replace('./update.html?v='+updated+'&retry=1')
+   toast('Не удалось запустить новую версию. Повтори обновление.')
+  }
+ }
  ghSync.start().catch(()=>toast('Проверь настройки синхронизации'))
  if('serviceWorker' in navigator)watchUpdates()
 }

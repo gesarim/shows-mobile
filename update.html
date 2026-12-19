@@ -10,25 +10,40 @@ img{border-radius:20px}p{color:#bec0ce}a{display:inline-block;background:#2080f6
 </style>
 <img src="shows-black-180.png" width="72" height="72" alt="">
 <h1>Shows</h1>
-<p role="status">Обновляем интерфейс…</p>
+<p role="status">Загружаем обновление…</p>
 <a hidden style="display:none" href="update.html">Повторить</a>
 <script>
+const params=new URLSearchParams(location.search)
+const target=Number(params.get('v'))||0
 async function refresh(){
- if(!('serviceWorker' in navigator))return location.replace('./index.html#watching')
+ if(!('serviceWorker' in navigator))return retry()
  const sw=navigator.serviceWorker
  const source=await fetch('./sw.js?check='+Date.now(),{cache:'no-store'})
  const latest=Number((await source.text()).match(/const build=(\d+)/)?.[1])
  if(!latest||!source.ok)throw Error()
  const registration=await sw.register('./sw.js',{updateViaCache:'none'})
- await registration.update().catch(()=>{})
+ let leaving=false
  function check(){
+   const worker=sw.controller
+   if(leaving||!worker||worker!==registration.active)return
+   if(worker.state!=='activated'){
+     if(worker.state==='activating')worker.addEventListener('statechange',check,{once:true})
+     return
+   }
    const pair=new MessageChannel()
    pair.port1.onmessage=event=>{
-     if(event.data?.build>=latest)location.replace('./#watching')
+     pair.port1.close()
+     const build=event.data?.build
+     if(leaving||worker!==sw.controller||!(build>=Math.max(target,latest)))return
+     leaving=true
+     clearTimeout(timeout)
+     location.replace('./index.html?updated='+build+(params.has('retry')?'&retry=1':'')+'#watching')
    }
-   sw.controller?.postMessage('shows-version',[pair.port2])
+   worker.postMessage('shows-version',[pair.port2])
  }
  sw.addEventListener('controllerchange',check)
+ check()
+ await registration.update().catch(()=>{})
  check()
 }
 function retry(){
@@ -36,7 +51,7 @@ function retry(){
  const a=document.querySelector('a')
  a.hidden=false;a.style.display=''
 }
-setTimeout(retry,20000)
+const timeout=setTimeout(retry,30000)
 refresh().catch(retry)
 </script>
 </html>
