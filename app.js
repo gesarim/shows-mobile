@@ -45,6 +45,7 @@ async function save(id,art){
   s.put(data,'data')
   if(id&&art!==undefined){if(art)s.put(art,'art:'+id);else s.delete('art:'+id)}
  })
+ ghSync.changed()
  if(id&&art!==undefined){if(art)covers.set(id,art);else covers.delete(id)}
  render()
 }
@@ -151,7 +152,8 @@ function laterView(){
  f.oninput=()=>{f.querySelector('button').disabled=!f.elements.title.value.trim()}
 }
 function prefs(){
- show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию. Синхронизации с Mac нет.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>'+(apiKey?btn('forget','Отключить'):'')+'<small>Ключ нужен для поиска и загрузки кадров из TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>')
+ show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><div id="syncBox" class="stack"></div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>'+(apiKey?btn('forget','Отключить'):'')+'<small>Ключ нужен для поиска и загрузки кадров из TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>')
+ ghSync.panel()
 }
 const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
 function editor(x={},origin='',art){
@@ -311,7 +313,7 @@ async function mergeLibrary(d,art){
  for(const [id,pic] of covers)art.set(id,pic)
  try{
  await storage('readwrite',s=>{s.clear();s.put(d,'data');for(const [id,pic] of art)s.put(pic,'art:'+id)})
- data=d;covers=art;category=0;watching=false;query.value='';nav.scrollLeft=0;closeSheet();render(true);toast('В библиотеке: '+data.entries.length+' · Буду смотреть: '+data.watchlist.length)
+ ghSync.changed();data=d;covers=art;category=0;watching=false;query.value='';nav.scrollLeft=0;closeSheet();render(true);toast('В библиотеке: '+data.entries.length+' · Буду смотреть: '+data.watchlist.length)
  }catch{alert('Не удалось сохранить копию. Проверь свободное место на устройстве.')}
 }
 async function submit(f){
@@ -347,6 +349,8 @@ async function act(a,id){
  case 'tab':watching=id==='0';break
  case 'clear':query.value='';break
  case 'prefs':return prefs()
+ case 'syncNow':setTimeout(()=>ghSync.sync(),0);return
+ case 'disconnect':return ghSync.disconnect()
  case 'theme':theme(id);return prefs()
  case 'forget':apiKey='';return prefs()
  case 'export':return exportData()
@@ -391,7 +395,7 @@ function watchUpdates(){
  function check(){
   const pair=new MessageChannel()
   pair.port1.onmessage=({data})=>{
-   if(data.build<=17||$('#updateReady'))return
+   if(data.build<=18||$('#updateReady'))return
    const button=document.createElement('button')
    button.id='updateReady'
    button.className='blue'
@@ -427,6 +431,7 @@ async function start(){
  document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
  window.onresize=locate
  render()
+ ghSync.start().catch(()=>toast('Проверь настройки синхронизации'))
  if('serviceWorker' in navigator)watchUpdates()
 }
 start().catch(()=>alert('Не удалось открыть хранилище Shows. Открой приложение вне приватного режима.'))

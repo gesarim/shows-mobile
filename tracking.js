@@ -145,6 +145,7 @@ async function trackingAction(a,id) {
       const n=Number(number)
       s.watchedEpisodes=s.watchedEpisodes.includes(n)?s.watchedEpisodes.filter(k=>k!==n):[...s.watchedEpisodes,n].sort((a,b)=>a-b)
       await storage('readwrite',store=>store.put(data,'data'))
+      ghSync.changed()
       refreshTracking(x)
     }
   }
