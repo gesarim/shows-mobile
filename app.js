@@ -391,7 +391,7 @@ function watchUpdates(){
  function check(){
   const pair=new MessageChannel()
   pair.port1.onmessage=({data})=>{
-   if(data.build<=16||$('#updateReady'))return
+   if(data.build<=17||$('#updateReady'))return
    const button=document.createElement('button')
    button.id='updateReady'
    button.className='blue'
