@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), cats=['Все','Фильмы','Сериа�
 const series=c=>[2,3,5].includes(cats.indexOf(c)), uid=()=>crypto.randomUUID(), now=()=>Date.now()/1000-978307200
 const esc=x=>String(x??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';')
 // Tabler Icons 3.60.0 — https://tabler.io/icons (MIT, TABLER-LICENSE.txt)
-const icons={
+const icons={"dots": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-dots\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> </svg>", "chevron-down": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-chevron-down\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M6 9l6 6l6 -6\" /> </svg>", "pencil": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-pencil\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\" /> <path d=\"M13.5 6.5l4 4\" /> </svg>", "check": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-check\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M5 12l5 5l10 -10\" /> </svg>",
   "later": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /> <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\" /> </svg>",
   "add": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-plus\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M12 5l0 14\" /> <path d=\"M5 12l14 0\" /> </svg>",
   "search": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"icon icon-tabler icons-tabler-outline icon-tabler-search\" > <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" /> <path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" /> <path d=\"M21 21l-6 -6\" /> </svg>",
@@ -102,10 +102,12 @@ function render(animate=false){
  const items=all.filter(x=>(!tabs||watching===(x.watchStatus==='watching'))&&q.every(word=>norm([x.title,x.originalTitle,genres(x),year(x)].join(' ')).includes(word)))
  items.sort([(a,b)=>b.createdAt-a.createdAt,(a,b)=>(b.rating||0)-(a.rating||0),(a,b)=>a.title.localeCompare(b.title,'ru'),(a,b)=>year(b).localeCompare(year(a))][sort])
  const lib=$('#library')
- lib.className=list?'list':'grid'
+ const track=tabs&&watching
+ $('[data-a=layout]').hidden=track
+ lib.className=track?'trackingList':list?'list':'grid'
  lib.innerHTML=items.map(x=>{
- const progress=x.seasonProgress||[]
- const sub=tabs&&watching&&progress.length?'Просмотрено серий: '+progress.reduce((n,s)=>n+s.watchedEpisodes.length,0)+' из '+progress.reduce((n,s)=>n+s.episodeCount,0):[year(x),genres(x)||x.category].filter(Boolean).join(' · ')
+ if(track)return trackingCard(x)
+ const sub=[year(x),genres(x)||x.category].filter(Boolean).join(' · ')
  return btn('detail',poster(x)+'<span class="caption"><b>'+esc(x.title)+'</b><small>'+esc(sub)+'</small></span>',x.id,'card')
  }).join('')
  if(!items.length){
@@ -121,8 +123,8 @@ function detail(x,scroll=0){
  (x.originalTitle&&x.originalTitle!==x.title?'<p>'+esc(x.originalTitle)+'</p>':'')+esc(x.description).replaceAll('\n','<br>')+
  '<small>'+esc([x.country,x.production].filter(Boolean).join(' · '))+'</small>'+
  (x.recommendedSeasons?'<p>Рекомендованные сезоны · '+esc(x.recommendedSeasons)+'</p>':'')+
- (series(x.category)?btn('toggle',x.watchStatus==='watching'?'Отметить просмотренным':'Продолжить смотреть',x.id,'blue')+
- (x.seasonProgress||[]).map((s,i)=>'<div><h3>'+esc(s.seasonName||'Сезон '+s.seasonNumber)+' · '+s.watchedEpisodes.length+'/'+s.episodeCount+'</h3><div class="tags">'+Array.from({length:s.episodeCount},(_,n)=>btn('ep',n+1,x.id+':'+i+':'+(n+1),s.watchedEpisodes.includes(n+1)?'on':'')).join('')+'</div></div>').join('')+btn('season','Добавить сезон',x.id):'')+
+ (series(x.category)?btn(x.watchStatus==='watching'?'actions':'toggle',x.watchStatus==='watching'?'Управление просмотром':'Продолжить смотреть',x.id,'blue')+
+ (x.seasonProgress||[]).map((s,i)=>'<div><h3>'+esc(s.seasonName||'Сезон '+s.seasonNumber)+(s.rating?' '+ratingBadge(s.rating):'')+' · '+s.watchedEpisodes.length+'/'+s.episodeCount+'</h3><div class="tags">'+Array.from({length:s.episodeCount},(_,n)=>btn('ep',n+1,x.id+':'+i+':'+(n+1),s.watchedEpisodes.includes(n+1)?'on':'')).join('')+'</div></div>').join('')+btn('season','Добавить сезон',x.id):'')+
  btn('edit','Редактировать',x.id)+btn('delete','Удалить запись',x.id,'danger')+'</div>')
  dlg.scrollTop=scroll
 }
@@ -319,13 +321,8 @@ async function submit(f){
  data.watchlist.unshift({id:uid(),title:v.title.trim(),releaseDate:v.release.trim(),createdAt:now()})
  await save();laterView();return
  }
- if(f.id==='season'){
- const x=find(f.dataset.id),n=Number(v.number)
- x.seasonProgress??=[]
- if(x.seasonProgress.some(s=>s.seasonNumber===n))return alert('Этот сезон уже есть')
- x.seasonProgress.push({seasonNumber:n,seasonName:'Сезон '+n,episodeCount:Number(v.count),watchedEpisodes:[]})
- await save();detail(x);return
- }
+ if(f.id==='season')return storeSeason(f,v)
+ if(f.id==='finish')return finishSeries(f,v)
  if(f.id!=='edit'||!v.title.trim())return
  const id=editing||uid(),art=v.art?.size?await thumbnail(v.art):pendingCover
  const x={...f.source,id,title:v.title.trim(),category:v.category,createdAt:f.source.createdAt??now(),releaseDate:v.release.trim(),rating:series(v.category)&&v.status==='watching'?(f.source.rating??null):Number(v.rating),watchStatus:series(v.category)?v.status:'watched',description:v.description,genres:v.genres.split(',').map(g=>g.trim()).filter(Boolean),genre:''}
@@ -375,9 +372,8 @@ async function act(a,id){
  const [key,i,n]=id.split(':'),entry=find(key),s=entry.seasonProgress[i],y=dlg.scrollTop
  s.watchedEpisodes=s.watchedEpisodes.includes(+n)?s.watchedEpisodes.filter(k=>k!==+n):[...s.watchedEpisodes,+n]
  await save();return detail(entry,y)}
- case 'season':{
- const n=Math.max(0,...(x.seasonProgress||[]).map(s=>s.seasonNumber))+1
- show('Добавить сезон','<form id="season" data-id="'+esc(id)+'">'+field('Номер сезона','number',n,'required type="number" min="1" max="999"')+field('Количество серий','count',x.seasonCatalog?.find(s=>s.seasonNumber===n)?.episodeCount||'','required type="number" min="1" max="5000"')+'<button class="blue">Добавить</button></form>');return}
+ case 'season':case 'configure':case 'actions':case 'finish':case 'cancelSeries':
+ case 'expand':case 'whole':case 'dropSeason':case 'episode':return trackingAction(a,id)
  default:return
  }
  render(true);center();scrollTo(0,0)
