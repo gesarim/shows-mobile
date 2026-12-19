@@ -92,7 +92,7 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 #sheet:has(#edit) .head{margin:0;width:100%}
 .trackingList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;gap:16px}
 .tracking{background:var(--tile);border:1px solid var(--line);border-radius:24px;padding:14px;min-width:0}
-.trackingTop,.seriesTitle,.seasonLine,.seriesFoot,.picker{display:flex;align-items:center}
+.trackingTop,.seriesTitle,.seasonLine,.picker{display:flex;align-items:center}
 .trackingTop{gap:6px;align-items:flex-start}
 .seriesTitle{flex:1;background:transparent;padding:0;gap:13px;text-align:left}
 .seriesTitle .poster{width:63px;flex:none;border-radius:11px}
@@ -105,22 +105,18 @@ input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transpa
 .picker{position:relative;min-width:0;gap:6px;font-size:15px;font-weight:600;min-height:44px}
 .picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker select{position:absolute;inset:0;opacity:0;height:100%}
-.picker svg,.countBtn svg,.seriesFoot svg{width:17px;height:17px}
+.picker svg,.countBtn svg{width:17px;height:17px}
 .countBtn,.expand{font-size:14px;color:var(--light);padding:0;background:transparent;flex:none}
 .episodes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
 .episodes button{min-width:0;min-height:40px;padding:0;position:relative;border-radius:12px;background:var(--line);font-size:14px}
 .episodes button.on{background:var(--blue)}
 .episodes button.fresh{color:#241b00;background:#ffcf53}
 .expand{width:100%;min-height:36px;margin-bottom:-7px}
-.seriesFoot{border-top:1px solid var(--line);padding-top:12px;margin-top:14px;gap:10px}
-.seriesFoot button{font-size:14px;padding:0 12px}
-.seriesFoot button:first-child{background:var(--line)}
-.seriesFoot .blue{flex:1}
 .noSeason{font-size:14px;margin-top:16px}
 .seasonRating .row{justify-content:space-between;font-size:15px;min-height:32px;margin:0}
 .seasonRating output{flex:none}
 #sheet:has(#finish) h2{font-size:21px}
-@media(max-width:365px){.tracking{padding:11px}.episodes{grid-template-columns:repeat(5,minmax(0,1fr))}.seriesFoot button{padding:0 8px;font-size:13px}}
+@media(max-width:365px){.tracking{padding:11px}.episodes{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
 #order{color:var(--dim);font-weight:550;min-width:44px;justify-content:flex-end;flex:0 0 auto;margin-left:auto}
 #order span{display:flex;align-items:center;gap:4px;white-space:nowrap}

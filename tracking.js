@@ -45,7 +45,6 @@ function trackingCard(x) {
       <button aria-label="Действия с сериалом" data-a="actions" data-id="${x.id}">${icon('dots')}</button>
     </div>
     ${episodePanel(x)}
-    <div class="seriesFoot">${btn('season',icon('add')+' Сезон',x.id)}${btn('finish','Завершить просмотр',x.id,'blue')}</div>
   </article>`
 }
 function refreshTracking(x) {
