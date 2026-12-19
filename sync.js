@@ -42,7 +42,7 @@ const ghSync=(()=>{
    if(!box)return
    box.innerHTML='<h3>Синхронизация</h3><small id="syncStatus" role="status"></small>'+
     (key&&!message.startsWith('Проверь доступ')?'<label class="auto"><input type="checkbox" id="automatic" '+(enabled?'checked':'')+'> Автоматически</label>'+
-     btn('syncNow','Синхронизировать сейчас','','blue'):
+     btn('syncNow','Синхронизировать сейчас','','blue')+'<small>Ключ GitHub сохранён на этом устройстве.</small>':
      '<p>Подключи приватную библиотеку на Mac и iPhone.</p><a target="_blank" rel="noopener noreferrer" href="'+tokenURL+'">Создать токен GitHub ↗</a><small>Выбери Only select repositories → shows-library, Contents → Read and write. Токен сохранится в данных сайта на этом устройстве.</small><form id="connectGit"><input type="password" autocomplete="off" name="token" required placeholder="github_pat_…" aria-label="Токен GitHub"><button class="blue">Подключить GitHub</button></form>')+
     '<small>Обмен при запуске, после изменений и раз в 15 минут, пока Shows открыт. При первом подключении записи объединяются.</small>'
    if($('#automatic'))$('#automatic').onchange=async e=>{

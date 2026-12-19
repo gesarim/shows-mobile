@@ -153,7 +153,7 @@ function laterView(){
  f.oninput=()=>{f.querySelector('button').disabled=!f.elements.title.value.trim()}
 }
 function prefs(){
- show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div>'+btn('portable','Перенос с ключами')+btn('refreshApp','Обновить Shows')+'<small id="buildStatus" role="status">Версия '+appBuild+'</small><div id="syncBox"  class="stack"></div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>' + '<small>Ключ нужен для поиска и загрузки кадров из TMDB. Он хранится на этом устройстве. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>')
+ show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><div id="syncBox" class="stack"></div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>' + '<small>Ключ нужен для поиска и загрузки кадров из TMDB. Он хранится на этом устройстве. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small>'+btn('portable','Перенос с ключами')+btn('refreshApp','Обновить Shows')+'<small id="buildStatus" role="status">Версия '+appBuild+'</small></div>')
  ghSync.panel()
 }
 const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
@@ -405,7 +405,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=22
+const appBuild=23
 async function refreshApp(){
  const status=$('#buildStatus')
  status.textContent='Проверяем обновления…'
