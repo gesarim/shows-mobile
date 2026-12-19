@@ -155,16 +155,22 @@ function editor(x={},origin='',art){
  const cat=x.category||cats[category]||cats[1]
  show(editing?'Изменить запись':'Новая запись','<form id="edit">'+
  '<label class="coverPicker"><input type="file" name="art" accept="image/*" hidden><span class="poster" id="artPreview"></span><span id="artLabel"></span></label>'+
- field('Название','title',x.title,'required maxlength="250"')+
- (!editing?(apiKey?btn('lookup','Найти в TMDB')+'<div class="stack" id="results"></div>':'<small>Для автозаполнения подключи TMDB в настройках.</small>'):'')+
+ '<div class="titleGroup"><label for="entryTitle">Название</label><div class="titleInput"><input id="entryTitle" name="title" value="'+esc(x.title)+'" required maxlength="250" autocomplete="off" placeholder="Например, Интерстеллар">'+btn('lookup','TMDB')+'</div></div>'+
+ '<div class="stack" id="results" aria-live="polite"></div>'+
  '<label>Категория<select name="category">'+cats.slice(1).map(c=>'<option '+(cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
  '<label id="watchField">Статус<select name="status"><option value="watched">Посмотрел</option><option value="watching" '+((x.watchStatus|| (watching?'watching':'watched'))==='watching'?'selected':'')+'>Смотрю</option></select></label>'+
  field('Год или дата','release',x.releaseDate)+
  '<label id="scoreField"><span class="row">Оценка<output id="score"></output></span><input aria-label="Оценка" type="range" min="1" max="12" step="1" name="rating" value="'+(Number(x.rating)||7)+'"></label>'+
  field('Жанры через запятую','genres',genres(x))+
- '<label>Описание<textarea name="description">'+esc(x.description)+'</textarea></label><button class="blue">Сохранить</button></form>')
+ '<label>Описание<textarea name="description">'+esc(x.description)+'</textarea></label></form><div class="saveBar"><button class="blue wide" form="edit" type="submit">Сохранить</button></div>')
  const form=$('#edit'),fields=form.elements
  form.source=x
+ form.onkeydown=e=>{
+  if(e.key==='Enter'&&['inlineKey','entryTitle'].includes(e.target.id)){
+   e.preventDefault()
+   form.querySelector('[data-a=lookup]').click()
+  }
+ }
  const refresh=()=>{
   const hasProgress=series(fields.category.value)
   $('#watchField').hidden=!hasProgress
@@ -208,14 +214,19 @@ async function tmdb(path){
 }
 async function lookup(){
  const q=$('[name=title]').value.trim(),out=$('#results')
- if(!q)return $('[name=title]').focus()
+ if(!q)return $('#entryTitle').focus()
+ if(!apiKey){
+  out.innerHTML='<small>Для поиска введи TMDB API Read Access Token. Он останется в памяти до перезапуска.</small><input type="password" aria-label="Ключ TMDB" id="inlineKey" placeholder="API Read Access Token" autocomplete="off">'+btn('connect','Подключить и найти')
+  $('#inlineKey').focus()
+  return
+ }
  out.textContent='Ищем…'
  try{
  const r=await tmdb('search/multi?language=ru-RU&query='+encodeURIComponent(q))
  if(!out.isConnected)return
  results=r.results.filter(x=>['movie','tv'].includes(x.media_type)).slice(0,6)
  out.innerHTML=results.map((x,i)=>btn('choose',esc((x.title||x.name)+' · '+(x.release_date||x.first_air_date||'').slice(0,4)),i)).join('')||'Ничего не найдено'
- }catch(e){out.textContent=e.message}
+ }catch(e){out.textContent=e.message+' Нажми TMDB для повторного подключения.';apiKey=''}
 }
 async function choose(i){
  const f=$('#edit'),hit=results[i],kind=hit.media_type
@@ -226,7 +237,7 @@ async function choose(i){
  }
  if(!f.isConnected)return
  const cat=f.elements.category.value
- editor({rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover)
+ editor({...f.source,rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover||pendingCover)
 }
 function exportData(){
  const json=JSON.stringify({version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist})
@@ -350,7 +361,12 @@ async function act(a,id){
  case 'delLater':if(confirm('Убрать из списка?')){data.watchlist=data.watchlist.filter(v=>v.id!==id);await save();laterView()}return
  case 'add':return editor()
  case 'edit':return editor(x)
- case 'lookup':return lookup()
+ case 'connect':
+  apiKey=$('#inlineKey').value.trim()
+  return lookup()
+ case 'lookup':
+  if($('#inlineKey'))apiKey=$('#inlineKey').value.trim()
+  return lookup()
  case 'choose':return choose(+id)
  case 'detail':return detail(x)
  case 'delete':if(confirm('Удалить «'+x.title+'»?')){data.entries=data.entries.filter(v=>v.id!==id);await save(id,null);closeSheet()}return

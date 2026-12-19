@@ -80,3 +80,14 @@ form .row{width:100%}.row label{flex:1}textarea{resize:vertical;min-height:92px}
 #score{font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:var(--blue);margin:0;padding:0;background:transparent;display:block}
 #unlock button:disabled{opacity:.55}
+#sheet:has(#edit){display:flex;flex-direction:column;height:91dvh;padding-bottom:0}
+#sheet:has(#edit) .head,.saveBar{flex:none}
+#edit{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;align-content:start;grid-template-columns:minmax(0,1fr);padding-bottom:14px;scroll-padding-bottom:16px}
+.saveBar{border-top:1px solid var(--line);padding:12px 0 max(12px,var(--base));background:var(--bg)}
+.saveBar button{min-height:48px}
+.titleInput{display:flex;align-items:center;background:var(--tile);border-radius:14px;padding-right:6px;margin-top:5px}
+.titleInput:focus-within{box-shadow:inset 0 0 0 1px var(--blue)}
+.titleInput input{outline:none;background:none;flex:1}
+.titleInput button{font-size:13px;font-weight:650;letter-spacing:.3px;background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--light);min-height:34px;border-radius:10px}
+#results:empty{display:none}
+#sheet:has(#edit) .head{margin:0;width:100%}
