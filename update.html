@@ -16,12 +16,15 @@ img{border-radius:20px}p{color:#bec0ce}a{display:inline-block;background:#2080f6
 async function refresh(){
  if(!('serviceWorker' in navigator))return location.replace('./index.html#watching')
  const sw=navigator.serviceWorker
+ const source=await fetch('./sw.js?check='+Date.now(),{cache:'no-store'})
+ const latest=Number((await source.text()).match(/const build=(\d+)/)?.[1])
+ if(!latest||!source.ok)throw Error()
  const registration=await sw.register('./sw.js',{updateViaCache:'none'})
  await registration.update().catch(()=>{})
  function check(){
    const pair=new MessageChannel()
    pair.port1.onmessage=event=>{
-     if(event.data?.build>=12)location.replace('./#watching')
+     if(event.data?.build>=latest)location.replace('./#watching')
    }
    sw.controller?.postMessage('shows-version',[pair.port2])
  }

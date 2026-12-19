@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;--bg:#141518;--txt:#f7f8fb;--dim:#a4a6b0;--tile:#24262c;--line:#ffffff16;--pill:#41434c;--blue:#2284ff;--light:#65adff;--menu-gap:32px;--base:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#141518;--txt:#f7f8fb;--dim:#a4a6b0;--tile:#24262c;--line:#ffffff16;--pill:#41434c;--blue:#2284ff;--light:#65adff;--menu-gap:calc(35px - var(--reserved-bottom,0px));--base:env(safe-area-inset-bottom,0px)}
 :root.light{color-scheme:light;--bg:#f7f8fb;--txt:#16171c;--dim:#676a73;--tile:#e9ebf1;--pill:white;--line:#0001;--light:#0968da}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.38 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.25px}
 button,input,textarea,select{font:inherit;color:inherit;border:0;min-width:0}

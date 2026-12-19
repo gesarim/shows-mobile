@@ -35,6 +35,7 @@ async function load(){
  })
  const pictures=new Map()
  await storage('readonly',s=>{
+  s.get('tmdb:key').onsuccess=e=>apiKey=e.target.result||''
   s.get('data').onsuccess=e=>data=e.target.result||{entries:[],watchlist:[]}
   s.openCursor(IDBKeyRange.bound("art:","art;")).onsuccess=e=>{let c=e.target.result;if(c){if(c.key.startsWith('art:'))pictures.set(c.key.slice(4),c.value);c.continue()}}
  })
@@ -111,7 +112,7 @@ function render(animate=false){
  if(!items.length){
  lib.className='empty'
  const first=!data.entries.length&&!category&&!query.value
- lib.innerHTML=first?'<img src="shows-black-180.png" alt=""><h2>Твоя библиотека</h2><p>Перенеси коллекцию с Mac по коду или выбери копию из «Файлов».</p>'+btn('unlock','Перенести по коду','','blue')+btn('import','Выбрать файл')+btn('add','Добавить вручную'):
+ lib.innerHTML=first?'<img src="shows-black-180.png" alt=""><h2>Твоя библиотека</h2><p>Открой файл из Safari или перенеси коллекцию с Mac.</p>'+btn('unpack','Открыть файл с ключами','','blue')+btn('unlock','Перенести по коду')+btn('import','Выбрать файл')+btn('add','Добавить вручную'):
  '<h2>'+(query.value?'Ничего не найдено':'Здесь пока пусто')+'</h2><br>'+(query.value?btn('clear','Сбросить поиск'):btn('add','Добавить запись','','blue'))
  }
  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)lib.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
@@ -152,7 +153,7 @@ function laterView(){
  f.oninput=()=>{f.querySelector('button').disabled=!f.elements.title.value.trim()}
 }
 function prefs(){
- show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div><div id="syncBox" class="stack"></div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>' + '<small>Ключ нужен для поиска и загрузки кадров из TMDB и действует до перезапуска. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>')
+ show('Настройки','<div class="stack"><h3>Оформление</h3><div class="tags">'+['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')+'</div>'+btn('portable','Перенос с ключами')+btn('refreshApp','Обновить Shows')+'<small id="buildStatus" role="status">Версия '+appBuild+'</small><div id="syncBox"  class="stack"></div><h3>Резервные копии</h3><p>На этом устройстве хранится '+data.entries.length+' записей. В списке «Буду смотреть» — '+data.watchlist.length+'.</p>'+btn('export','Сохранить копию JSON')+btn('import','Объединить с копией JSON')+'<small>Выбери Shows-iPhone.json или копию из мобильной версии. Перед удалением приложения сохрани копию.</small><h3>Поиск в TMDB</h3><form id="api"><input type="password" name="key" autocomplete="off" placeholder="API Read Access Token"><button>'+(apiKey?'Заменить ключ':'Подключить')+'</button></form>' + '<small>Ключ нужен для поиска и загрузки кадров из TMDB. Он хранится на этом устройстве. Введённый запрос отправляется в TMDB по нажатию кнопки. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></div>')
  ghSync.panel()
 }
 const field=(label,k,v='',extra='')=>'<label>'+label+'<input name="'+k+'" value="'+esc(v)+'" '+extra+'></label>'
@@ -213,6 +214,17 @@ async function thumbnail(file){
  canvas.width=img.width*scale;canvas.height=img.height*scale;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
  return canvas.toDataURL('image/jpeg',.84)}finally{URL.revokeObjectURL(url)}
 }
+async function saveTMDB(value){
+ const key=value.trim()
+ if(!key)return false
+ try{
+  const response=await fetch('https://api.themoviedb.org/3/authentication',{headers:{Authorization:'Bearer '+key},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
+  if(!response.ok)throw Error()
+  await storage('readwrite',s=>s.put(key,'tmdb:key'))
+  apiKey=key
+  return true
+ }catch{alert('Не удалось сохранить ключ TMDB. Проверь ключ и подключение.');return false}
+}
 async function tmdb(path){
  const r=await fetch('https://api.themoviedb.org/3/'+path,{headers:{Authorization:'Bearer '+apiKey},credentials:'omit',redirect:'error'})
  if(!r.ok)throw Error('TMDB недоступен. Проверь ключ и подключение.')
@@ -222,7 +234,7 @@ async function lookup(){
  const q=$('[name=title]').value.trim(),out=$('#results')
  if(!q)return $('#entryTitle').focus()
  if(!apiKey){
-  out.innerHTML='<small>Для поиска введи TMDB API Read Access Token. Он останется в памяти до перезапуска.</small><input type="password" aria-label="Ключ TMDB" id="inlineKey" placeholder="API Read Access Token" autocomplete="off">'+btn('connect','Подключить и найти')
+  out.innerHTML='<small>Для поиска введи TMDB API Read Access Token. Он сохранится на этом устройстве.</small><input type="password" aria-label="Ключ TMDB" id="inlineKey" placeholder="API Read Access Token" autocomplete="off">'+btn('connect','Подключить и найти')
   $('#inlineKey').focus()
   return
  }
@@ -232,7 +244,7 @@ async function lookup(){
  if(!out.isConnected)return
  results=r.results.filter(x=>['movie','tv'].includes(x.media_type)).slice(0,6)
  out.innerHTML=results.map((x,i)=>btn('choose',esc((x.title||x.name)+' · '+(x.release_date||x.first_air_date||'').slice(0,4)),i)).join('')||'Ничего не найдено'
- }catch(e){out.textContent=e.message+' Нажми TMDB для повторного подключения.';apiKey=''}
+ }catch(e){out.textContent=e.message+' Проверь ключ в настройках.'}
 }
 async function choose(i){
  const f=$('#edit'),hit=results[i],kind=hit.media_type
@@ -245,8 +257,11 @@ async function choose(i){
  const cat=f.elements.category.value
  editor({...f.source,rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover||pendingCover)
 }
+function backupData(){
+ return {version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist}
+}
 function exportData(){
- const json=JSON.stringify({version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist})
+ const json=JSON.stringify(backupData())
  const link=document.createElement('a');link.download='Shows-'+new Date().toISOString().slice(0,10)+'.json'
  link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
@@ -312,14 +327,15 @@ async function mergeLibrary(d,art){
  for(const id of known)art.delete(id)
  for(const [id,pic] of covers)art.set(id,pic)
  try{
- await storage('readwrite',s=>{s.clear();s.put(d,'data');for(const [id,pic] of art)s.put(pic,'art:'+id)})
+ await storage('readwrite',s=>{s.put(d,'data');for(const [id,pic] of art)s.put(pic,'art:'+id)})
  ghSync.changed();data=d;covers=art;category=0;watching=false;query.value='';nav.scrollLeft=0;closeSheet();render(true);toast('В библиотеке: '+data.entries.length+' · Буду смотреть: '+data.watchlist.length)
  }catch{alert('Не удалось сохранить копию. Проверь свободное место на устройстве.')}
 }
 async function submit(f){
  const v=Object.fromEntries(new FormData(f))
  if(f.id==='unlock')return transfer(f,v.code)
- if(f.id==='api'){apiKey=v.key.trim();prefs();return}
+ if(f.id==='portable')return portable.submit(f,v)
+ if(f.id==='api'){if(await saveTMDB(v.key))prefs();return}
  if(f.id==='future'){
  if(!v.title.trim())return
  data.watchlist.unshift({id:uid(),title:v.title.trim(),releaseDate:v.release.trim(),createdAt:now()})
@@ -349,6 +365,9 @@ async function act(a,id){
  case 'tab':watching=id==='0';break
  case 'clear':query.value='';break
  case 'prefs':return prefs()
+ case 'portable':return portable.open()
+ case 'pack':case 'unpack':return portable.form(a==='unpack')
+ case 'refreshApp':return refreshApp()
  case 'syncNow':setTimeout(()=>ghSync.sync(),0);return
  case 'theme':theme(id);return prefs()
  case 'export':return exportData()
@@ -360,10 +379,8 @@ async function act(a,id){
  case 'add':return editor()
  case 'edit':return editor(x)
  case 'connect':
-  apiKey=$('#inlineKey').value.trim()
-  return lookup()
  case 'lookup':
-  if($('#inlineKey'))apiKey=$('#inlineKey').value.trim()
+  if($('#inlineKey')&&!await saveTMDB($('#inlineKey').value))return
   return lookup()
  case 'choose':return choose(+id)
  case 'detail':return detail(x)
@@ -388,12 +405,24 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
+const appBuild=22
+async function refreshApp(){
+ const status=$('#buildStatus')
+ status.textContent='Проверяем обновления…'
+ try{
+  const response=await fetch('./sw.js?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)})
+  const latest=Number((await response.text()).match(/const build=(\d+)/)?.[1])
+  if(!response.ok||!latest)throw Error()
+  if(latest<=appBuild){status.textContent='Установлена последняя версия · '+appBuild;return}
+  location.assign('./update.html?v='+latest)
+ }catch{status.textContent='Проверь подключение и повтори попытку.'}
+}
 function watchUpdates(){
  const sw=navigator.serviceWorker
  function check(){
   const pair=new MessageChannel()
   pair.port1.onmessage=({data})=>{
-   if(data.build<=21||$('#updateReady'))return
+   if(data.build<=appBuild||$('#updateReady'))return
    const button=document.createElement('button')
    button.id='updateReady'
    button.className='blue'
@@ -406,9 +435,13 @@ function watchUpdates(){
  sw.addEventListener('controllerchange',check)
  check()
  sw.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
-   document.addEventListener('visibilitychange',()=>{
-     if(document.visibilityState==='visible'){check();registration.update().catch(()=>{})}
-   })
+   function resume(){
+     if(!document.hidden){check();registration.update().catch(()=>{})}
+   }
+   document.addEventListener('visibilitychange',resume)
+   window.addEventListener('pageshow',resume)
+   window.addEventListener('online',resume)
+   resume()
  }).catch(()=>toast('Офлайн-режим недоступен'))
 }
 async function start(){
@@ -427,7 +460,18 @@ async function start(){
  query.oninput=()=>{render();scrollTo(0,0)}
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)run(()=>act(b.dataset.a,b.dataset.id))})
  document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target))})
- window.onresize=locate
+ function positionMenu(){
+  // Some standalone windows already exclude the home indicator.
+  const vv=window.visualViewport
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+  const gap=standalone&&vv?.scale===1?screen.height-vv.height-vv.offsetTop:0
+  document.documentElement.style.setProperty('--reserved-bottom',(gap>0&&gap<=35?gap:0)+'px')
+ }
+ window.onresize=()=>{positionMenu();locate()}
+ window.visualViewport?.addEventListener('resize',positionMenu)
+ window.addEventListener('pageshow',positionMenu)
+ positionMenu()
+ if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.().catch(()=>{})
  render()
  ghSync.start().catch(()=>toast('Проверь настройки синхронизации'))
  if('serviceWorker' in navigator)watchUpdates()

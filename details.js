@@ -104,9 +104,9 @@ async function loadFrames(x){
 function frameLogin(x){
   const box=$('#frames')
   box.innerHTML='<h3>Кадры</h3><form id="frameKey"><input type="password" placeholder="TMDB API Read Access Token" autocomplete="off" required><button>Загрузить кадры</button></form>'
-  box.querySelector('form').onsubmit=e=>{
+  box.querySelector('form').onsubmit=async e=>{
     e.preventDefault();e.stopPropagation()
-    apiKey=box.querySelector('input').value.trim()
+    if(!await saveTMDB(box.querySelector('input').value))return
     loadFrames(x)
   }
   box.querySelector('input').focus()
