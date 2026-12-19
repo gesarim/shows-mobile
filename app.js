@@ -419,7 +419,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=30
+const appBuild=31
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')
