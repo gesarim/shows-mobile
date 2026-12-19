@@ -22,7 +22,7 @@ function episodePanel(x) {
   const start=open?0:Math.min(Math.max(0,total-14),Math.floor((next-1)/14)*14)
   const buttons=ids.slice(start,open?total:start+14).map(n=>{
     const checked=seen.has(n), fresh=!checked&&available.has(n)
-    return `<button data-a="episode" data-id="${x.id}:${n}" aria-pressed="${checked}" aria-label="Серия ${n}${fresh?', доступна':''}" class="${checked?'on':fresh?'fresh':''}">${n}${checked?icon('check'):''}</button>`
+    return `<button data-a="episode" data-id="${x.id}:${n}" aria-pressed="${checked}" aria-label="Серия ${n}${fresh?', доступна':''}" class="${checked?'on':fresh?'fresh':''}">${n}</button>`
   }).join('')
   return `<div class="seasonLine">
     <label class="picker"><span>${esc(seasonName(s))}</span>${icon('chevron-down')}
