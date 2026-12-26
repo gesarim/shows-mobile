@@ -91,6 +91,7 @@ const year=x=>String(x.releaseDate||'').match(/\d{4}/)?.[0]||''
 const genres=x=>x.genres?.join(', ')||x.genre||''
 const norm=t=>String(t).toLowerCase().replaceAll('ё','е')
 function render(animate=false){
+ episodePush.schedule()
  refreshEpisodes()
  const all=data.entries.filter(x=>!category||x.category===cats[category])
  $('h1').innerHTML=cats[category]+' <span>('+all.length+')</span>'
@@ -167,6 +168,7 @@ function prefs(){
  const themes=['auto','light','dark'].map((m,i)=>btn('theme',['Системное','Светлое','Тёмное'][i],m,mode()===m?'on':'')).join('')
  show('Настройки',`<div class="stack settings">
   <section class="stack"><h3>Оформление</h3><div class="tags">${themes}</div></section>
+  <section id="episodePush" class="stack"></section>
   <section id="syncBox" class="stack"></section>
   <section class="stack">
    <h3>Поиск в TMDB</h3>
@@ -184,6 +186,7 @@ function prefs(){
    </details>
   </section>
  </div>`)
+ episodePush.panel()
  ghSync.panel()
  if(availableBuild>appBuild)$('#buildStatus').textContent='Доступна версия '+availableBuild
 }
@@ -253,6 +256,7 @@ async function saveTMDB(value){
   if(!response.ok)throw Error()
   await storage('readwrite',s=>s.put(key,'tmdb:key'))
   apiKey=key
+  episodePush.schedule()
   refreshEpisodes()
   return true
  }catch{alert('Не удалось сохранить ключ TMDB. Проверь ключ и подключение.');return false}
@@ -384,6 +388,7 @@ async function act(a,id){
  case 'category':if(category===+id)return;category=+id;if(category&&!series(cats[category]))watching=false;break
  case 'tab':watching=id==='0';break
  case 'clear':query.value='';break
+ case 'notifyOn':case 'notifyOff':case 'notifyTest':case 'notifyQuiet':return episodePush.action(a)
  case 'prefs':return prefs()
  case 'portable':return portable.open()
  case 'pack':case 'unpack':return portable.form(a==='unpack')
@@ -423,7 +428,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=35
+const appBuild=36
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')
@@ -517,5 +522,6 @@ async function start(){
  }
  ghSync.start().catch(()=>toast('Проверь настройки синхронизации'))
  if('serviceWorker' in navigator)watchUpdates()
+ episodePush.start().catch(()=>toast('Проверь настройки уведомлений'))
 }
 start().catch(()=>alert('Не удалось открыть хранилище Shows. Открой приложение вне приватного режима.'))

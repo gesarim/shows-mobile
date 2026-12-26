@@ -1,0 +1,9 @@
+{
+ "name":"shows-episodes",
+ "main":"index.mjs",
+ "compatibility_date":"2026-03-01",
+ "workers_dev":true,
+ "preview_urls":false,
+ "durable_objects":{"bindings":[{"name":"PHONES","class_name":"Phone"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["Phone"]}]
+}

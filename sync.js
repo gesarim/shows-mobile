@@ -117,5 +117,8 @@ const ghSync=(()=>{
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(500)})
    setInterval(()=>{if(!document.hidden&&enabled)sync()},900000)
  }
- return {start,panel,changed,sync,get running(){return running}}
+ return {start,panel,changed,sync,async pushKey(){
+   if(!key||!(await request()).private)throw Error()
+   return (await read('notifications')).value.key
+ },get running(){return running}}
 })()
