@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers'
-import {buildPushHTTPRequest} from '@pushforge/builder'
+import {buildPushPayload} from '@block65/webcrypto-web-push'
 import {clock,releases} from './schedule.mjs'
 const origin='https://gesarim.github.io'
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,content-type','Cache-Control':'no-store'}
@@ -21,8 +21,14 @@ export class Phone extends DurableObject{
   await this.ctx.storage.deleteAll()
  }
  async send(p,payload){
-  const {endpoint,headers,body}=await buildPushHTTPRequest({privateJWK:JSON.parse(this.env.VAPID),subscription:p.sub,message:{payload,adminContact:origin+'/shows-mobile/'}})
-  const r=await fetch(endpoint,{method:'POST',headers,body,redirect:'error',signal:AbortSignal.timeout(8000)})
+  const {x,y,d}=JSON.parse(this.env.VAPID)
+  const decode=s=>atob(s.replaceAll('-','+').replaceAll('_','/'))
+  const publicKey=btoa(String.fromCharCode(4)+decode(x)+decode(y)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+  const request=await buildPushPayload({
+   data:payload,options:{ttl:payload.id?43200:300,urgency:'high'}
+  },p.sub,{subject:origin+'/shows-mobile/',publicKey,privateKey:d})
+  const r=await fetch(p.sub.endpoint,{...request,redirect:'error',signal:AbortSignal.timeout(8000)})
+  if(!r.ok)console.warn('Push provider status',r.status)
   if([410,404].includes(r.status)){await this.clear();return 410}
   return r.ok?204:502
  }

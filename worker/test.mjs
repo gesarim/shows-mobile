@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {clock,releases} from './schedule.mjs'
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
-import {generateKeyPairSync,randomBytes} from 'node:crypto'
+import ece from 'http_ece'
+import {generateKeyPairSync,randomBytes,createECDH} from 'node:crypto'
 assert(clock('Europe/Moscow',new Date('2026-03-01T20:00:00Z')).quiet)
 assert(!clock('Europe/Moscow',new Date('2026-03-01T06:00:00Z')).quiet)
 const pair=()=>generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'})
@@ -16,11 +17,17 @@ phone.ctx={blockConcurrencyWhile:f=>f(),storage:{get:k=>structuredClone(store.ge
 const item={tv:1,n:1,count:4,watched:[2],title:'Shows',id:'example'}
 const zone='UTC',date=clock(zone).date
 const data={zone,token:'fake',quiet:false,list:[item],sub}
-let sends=0
+const receiver=createECDH('prime256v1')
+receiver.setPrivateKey(Buffer.from(k.d,'base64url'))
+let sends=0,received
 global.fetch=async (url,opt)=>{
  if(url.startsWith('https://api.themoviedb.org'))return Response.json({episodes:['2000-01-01',date,date,'2999-01-01',date].map((air_date,i)=>({air_date,episode_number:i+1}))})
  assert.equal(url,sub.endpoint)
- assert(opt.body.byteLength>50)
+ assert.equal(opt.headers['content-encoding'],'aes128gcm')
+ assert.match(opt.headers.authorization,/^vapid t=/)
+ received=JSON.parse(ece.decrypt(Buffer.from(opt.body),{
+  version:'aes128gcm',privateKey:receiver,authSecret:Buffer.from(sub.keys.auth,'base64url')
+ }).toString())
  sends++
  return new Response(null,{status:201})
 }
@@ -33,4 +40,8 @@ assert.deepEqual(store.get('device').list[0].sent,[3])
 await phone.handle('save',data)
 await phone.alarm()
 assert.equal(sends,1)
+assert.equal(received.id,item.id)
+assert.equal(received.body,'Сезон 1 · Серия 3')
+assert.equal(await phone.handle('test',{}),204)
+assert.match(received.body,/Уведомления подключены/)
 console.log('PASS baseline, watched, future, count, encrypted payload, duplicate suppression, quiet hours')
