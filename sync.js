@@ -61,7 +61,7 @@ const ghSync=(()=>{
    }
    status()
  }
- function schedule(delay=10000){
+ function schedule(delay=300){
    clearTimeout(timer)
    if(key&&enabled)timer=setTimeout(sync,delay)
  }

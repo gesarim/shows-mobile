@@ -103,7 +103,7 @@ function render(animate=false){
  locate()
  const q=norm(query.value.trim()).split(/\s+/)
  const items=all.filter(x=>(!tabs||watching===(x.watchStatus==='watching'))&&q.every(word=>norm([x.title,x.originalTitle,genres(x),year(x)].join(' ')).includes(word)))
- items.sort([(a,b)=>b.createdAt-a.createdAt,(a,b)=>(b.rating||0)-(a.rating||0),(a,b)=>a.title.localeCompare(b.title,'ru'),(a,b)=>year(b).localeCompare(year(a))][sort])
+ items.sort([(a,b)=>(b.createdAt??0)-(a.createdAt??0),(a,b)=>(b.rating||0)-(a.rating||0),(a,b)=>a.title.localeCompare(b.title,'ru'),(a,b)=>year(b).localeCompare(year(a))][sort])
  const lib=$('#library')
  const track=tabs&&watching
  lib.className=track?'trackingList':'grid'
@@ -291,7 +291,7 @@ async function choose(i){
  }
  if(!f.isConnected)return
  const cat=f.elements.category.value
- editor({...f.source,rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover||pendingCover)
+ editor({...f.source,rating:Number(f.elements.rating.value),watchStatus:f.elements.status.value,title:x.title||x.name,originalTitle:x.original_title||x.original_name,category:series(cat)===(kind==='tv')?cat:(kind==='tv'?'Сериалы':'Фильмы'),tmdbID:x.id,searchKind:kind,tmdbRating:x.vote_average,description:x.overview,releaseDate:x.release_date||x.first_air_date,genres:x.genres.map(g=>g.name),seasonCatalog:(x.seasons||[]).filter(s=>s.season_number>0).map(s=>({seasonNumber:s.season_number,seasonName:s.name,episodeCount:s.episode_count}))},fromLater,cover||pendingCover)
 }
 function transferLibrary(){
  return {version:1,entries:data.entries.map(x=>({...x,coverURL:covers.get(x.id)})),watchlist:data.watchlist}
@@ -428,7 +428,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=36
+const appBuild=37
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')
