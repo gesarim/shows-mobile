@@ -10,25 +10,42 @@ export default {async fetch(r,env){
  if(r.method!=='POST'||!env.ACCESS||r.headers.get('Authorization')!=='Bearer '+env.ACCESS)return reply(403)
  try{
   const {phone,action,...data}=await r.json()
+  const monitor=()=>env.PHONES.get(env.PHONES.idFromName('last-test'))
+  if(action==='status')return Response.json(await monitor().report(),{headers})
   if(!/^[a-f0-9-]{36}$/.test(phone)||!['save','test','remove'].includes(action))return reply(400)
   const stub=env.PHONES.get(env.PHONES.idFromName(phone))
+  if(action==='test'){
+   const result=await stub.handle(action,data).catch(()=>({status:503,stage:'rpc'}))
+   await monitor().record(result).catch(()=>{})
+   return reply(result.status)
+  }
   return reply(await stub.handle(action,data))
  }catch{return reply(503)}
 }}
 export class Phone extends DurableObject{
+ async record(result){await this.ctx.storage.put('result',{...result,time:new Date().toISOString()})}
+ async report(){return (await this.ctx.storage.get('result'))||{}}
  async clear(){
   await this.ctx.storage.deleteAlarm()
   await this.ctx.storage.deleteAll()
  }
- async send(p,payload){
+ async send(p,payload,diag={}){
+  diag.stage='secret'
   const {x,y,d}=JSON.parse(this.env.VAPID)
   const decode=s=>atob(s.replaceAll('-','+').replaceAll('_','/'))
   const publicKey=btoa(String.fromCharCode(4)+decode(x)+decode(y)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+  diag.stage='encode'
   const request=await buildPushPayload({
    data:payload,options:{ttl:payload.id?43200:300,urgency:'high'}
   },p.sub,{subject:origin+'/shows-mobile/',publicKey,privateKey:d})
-  const r=await fetch(p.sub.endpoint,{...request,redirect:'error',signal:AbortSignal.timeout(8000)})
-  if(!r.ok)console.warn('Push provider status',r.status)
+  diag.stage='fetch'
+  const r=await fetch(p.sub.endpoint,{...request,redirect:'manual',signal:AbortSignal.timeout(8000)})
+  diag.stage='provider'
+  diag.http=r.status
+  if(!r.ok){
+   const reason=(await r.json().catch(()=>null))?.reason
+   if(typeof reason==='string'&&/^[A-Za-z]{2,50}$/.test(reason))diag.reason=reason
+  }
   if([410,404].includes(r.status)){await this.clear();return 410}
   return r.ok?204:502
  }
@@ -36,7 +53,13 @@ export class Phone extends DurableObject{
   return this.ctx.blockConcurrencyWhile(async()=>{
    if(action==='remove'){await this.clear();return 204}
    const old=await this.ctx.storage.get('device')
-   if(action==='test')return old?this.send(old,{title:'Shows',body:'Уведомления подключены. Новые серии появятся здесь.'}):410
+   if(action==='test'){
+    const diag={stage:'subscription',status:410}
+    if(old)try{
+     diag.status=await this.send(old,{title:'Shows',body:'Уведомления подключены. Новые серии появятся здесь.'},diag)
+    }catch(e){diag.error=e.name;diag.status=503}
+    return diag
+   }
    const url=new URL(d.sub.endpoint)
    if(url.protocol!=='https:'||url.port||!['web.push.apple.com','fcm.googleapis.com','updates.push.services.mozilla.com'].includes(url.hostname)||!d.token||!Array.isArray(d.list))return 400
    const {date}=clock(d.zone)
@@ -60,7 +83,7 @@ export class Phone extends DurableObject{
   // Bound subrequests per invocation. Resume large libraries in batches.
   for(const s of p.list.slice(cursor,cursor+18)){
    try{
-    const r=await fetch('https://api.themoviedb.org/3/tv/'+Number(s.tv)+'/season/'+Number(s.n),{headers:{Authorization:'Bearer '+p.token},redirect:'error',signal:AbortSignal.timeout(6000)})
+    const r=await fetch('https://api.themoviedb.org/3/tv/'+Number(s.tv)+'/season/'+Number(s.n),{headers:{Authorization:'Bearer '+p.token},redirect:'manual',signal:AbortSignal.timeout(6000)})
     if(!r.ok)continue
     const episodes=(await r.json()).episodes
     const expired=await this.ctx.blockConcurrencyWhile(async()=>{
