@@ -91,6 +91,7 @@ const year=x=>String(x.releaseDate||'').match(/\d{4}/)?.[0]||''
 const genres=x=>x.genres?.join(', ')||x.genre||''
 const norm=t=>String(t).toLowerCase().replaceAll('ё','е')
 function render(animate=false){
+ refreshEpisodes()
  const all=data.entries.filter(x=>!category||x.category===cats[category])
  $('h1').innerHTML=cats[category]+' <span>('+all.length+')</span>'
  const tabs=!category||series(cats[category])
@@ -126,7 +127,7 @@ function detail(x,scroll=0){
  '<div id="frames"></div>'+
  (x.recommendedSeasons?'<p>Рекомендованные сезоны · '+esc(x.recommendedSeasons)+'</p>':'')+
  (series(x.category)?(x.watchStatus==='watching'?trackingMenu(x,true):btn('toggle','Продолжить смотреть',x.id,'blue'))+
- (x.seasonProgress||[]).map((s,i)=>'<div><h3>'+esc(s.seasonName||'Сезон '+s.seasonNumber)+(s.rating?' '+ratingBadge(s.rating):'')+' · '+s.watchedEpisodes.length+'/'+s.episodeCount+'</h3><div class="tags">'+Array.from({length:s.episodeCount},(_,n)=>btn('ep',n+1,x.id+':'+i+':'+(n+1),s.watchedEpisodes.includes(n+1)?'on':'')).join('')+'</div></div>').join('')+btn('season','Добавить сезон',x.id):'')+
+ (x.seasonProgress||[]).map((s,i)=>'<div><h3>'+esc(s.seasonName||'Сезон '+s.seasonNumber)+(s.rating?' '+ratingBadge(s.rating):'')+' · '+s.watchedEpisodes.length+'/'+s.episodeCount+'</h3><div class="tags">'+Array.from({length:s.episodeCount},(_,n)=>btn('ep',n+1,x.id+':'+i+':'+(n+1),s.watchedEpisodes.includes(n+1)?'on':s.availableEpisodes?.includes(n+1)?'fresh':'')).join('')+'</div></div>').join('')+btn('season','Добавить сезон',x.id):'')+
  '</div>')
  const head=sheet.querySelector('.head')
  head.classList.add('detailHead')
@@ -252,11 +253,12 @@ async function saveTMDB(value){
   if(!response.ok)throw Error()
   await storage('readwrite',s=>s.put(key,'tmdb:key'))
   apiKey=key
+  refreshEpisodes()
   return true
  }catch{alert('Не удалось сохранить ключ TMDB. Проверь ключ и подключение.');return false}
 }
-async function tmdb(path){
- const r=await fetch('https://api.themoviedb.org/3/'+path,{headers:{Authorization:'Bearer '+apiKey},credentials:'omit',redirect:'error'})
+async function tmdb(path,signal){
+ const r=await fetch('https://api.themoviedb.org/3/'+path,{signal,headers:{Authorization:'Bearer '+apiKey},credentials:'omit',redirect:'error'})
  if(!r.ok)throw Error('TMDB недоступен. Проверь ключ и подключение.')
  return r.json()
 }
@@ -421,7 +423,7 @@ async function run(fn){
  busy=true
  try{await fn()}catch(err){console.error(err);alert('Действие не выполнено. Проверь подключение, файл и свободное место.');await load();render()}finally{busy=false}
 }
-const appBuild=34
+const appBuild=35
 let availableBuild=0
 async function refreshApp(){
  const status=$('#buildStatus')

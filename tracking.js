@@ -111,6 +111,9 @@ async function storeSeason(f,v) {
   if(x.seasonProgress.some(s=>s!==old&&s.seasonNumber===num))return alert('Этот сезон уже есть.')
   if(old?.watchedEpisodes.some(n=>n>count)&&!confirm('Серии после '+count+' потеряют отметки. Уменьшить количество?'))return
   const s=old||{watchedEpisodes:[]}
+  if(s.seasonNumber!==num){s.availableEpisodes=[];s.releaseDatesKnown=false}
+  else s.availableEpisodes=(s.availableEpisodes||[]).filter(n=>n<=count)
+  episodeChecks.delete(s)
   s.seasonNumber=num;s.seasonName=v.seasonName.trim()||'Сезон '+num
   s.episodeCount=count;s.watchedEpisodes=s.watchedEpisodes.filter(n=>n<=count)
   if(!old)x.seasonProgress.push(s)
@@ -170,3 +173,52 @@ async function trackingAction(a,id) {
     }
   }
 }
+
+// Compare TMDB calendar dates in the viewer's local timezone.
+function airedEpisodes(episodes,count,date=new Date()){
+  const today=[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
+  const known=episodes.filter(e=>Number.isInteger(e.episode_number)&&e.episode_number>0&&/^\d{4}-\d{2}-\d{2}$/.test(e.air_date))
+  return {
+    releaseDatesKnown:known.length>0,
+    availableEpisodes:[...new Set(known.filter(e=>e.air_date<=today&&(!count||e.episode_number<=count)).map(e=>e.episode_number))].sort((a,b)=>a-b)
+  }
+}
+const episodeChecks=new WeakMap()
+let checkingEpisodes=false, checkAgain=false
+async function refreshEpisodes(){
+  if(checkingEpisodes){checkAgain=true;return}
+  if(document.hidden||!apiKey||!navigator.onLine)return
+  checkingEpisodes=true
+  try{
+    for(const x of data.entries){
+      if(x.watchStatus!=='watching'||!series(x.category)||!Number.isInteger(x.tmdbID))continue
+      for(const s of x.seasonProgress||[]){
+        const number=s.seasonNumber, id=x.tmdbID, key=[id,number,s.episodeCount,new Date().toDateString()].join('/')
+        const last=episodeChecks.get(s)
+        if(!(number>0)||(last?.key===key&&last.until>Date.now()))continue
+        episodeChecks.set(s,{key,until:Date.now()+60000})
+        try{
+          const result=await tmdb('tv/'+id+'/season/'+number,AbortSignal.timeout(15000))
+          if(find(x.id)!==x||x.watchStatus!=='watching'||x.tmdbID!==id||!x.seasonProgress.includes(s)||s.seasonNumber!==number)break
+          if(!Array.isArray(result.episodes)||!result.episodes.length)continue
+          const next=airedEpisodes(result.episodes,s.episodeCount)
+          if(next.releaseDatesKnown!==s.releaseDatesKnown||String(next.availableEpisodes)!==String(s.availableEpisodes||[])){
+            Object.assign(s,next)
+            await save()
+            const prefix=x.id+':'+x.seasonProgress.indexOf(s)+':'
+            for(const b of dlg.querySelectorAll('[data-a="ep"]')){
+              if(b.dataset.id.startsWith(prefix))b.classList.toggle('fresh',!b.classList.contains('on')&&s.availableEpisodes.includes(Number(b.dataset.id.slice(prefix.length))))
+            }
+          }
+          episodeChecks.set(s,{key,until:Date.now()+3600000})
+        }catch{/* Keep saved availability while offline and retry later. */}
+      }
+    }
+  }finally{
+    checkingEpisodes=false
+    if(checkAgain){checkAgain=false;refreshEpisodes()}
+  }
+}
+document.addEventListener('visibilitychange',refreshEpisodes)
+window.addEventListener('online',refreshEpisodes)
+setInterval(refreshEpisodes,60000)
